@@ -83,7 +83,7 @@
 "Electrical Readings" = "电气读数";
 "—" = "—";
 "Status & Alerts" = "状态与告警";
-"Design Capacity" = "设计容量";
+"Design Capacity" = "设计电量";
 "Current Full Charge" = "当前满充电量";
 "Calibrated Full Charge" = "系统标定满电量";
 "Remaining Charge" = "剩余电量";

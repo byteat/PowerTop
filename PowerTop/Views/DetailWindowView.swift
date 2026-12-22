@@ -673,14 +673,13 @@ struct DetailWindowView: View {
 
 /// Shared column geometry so EN/ZH label length does not shift bars or values.
 private enum DetailLayout {
-    static let labelWidth: CGFloat = 156
+    static let labelWidth: CGFloat = 100
     static let barWidth: CGFloat = 80
     static let hSpacing: CGFloat = 10
-    // Capacity + energy paired columns fit the 320 pt compact-panel content
-    // width: 100 + 8 + 92 + 8 + 1 + 8 + 84 = 301 pt.
-    static let pairedLabelWidth: CGFloat = 100
+    // Capacity + energy paired columns fill the 320 pt compact-panel width:
+    // 100 + 10 + 92 + 10 + 1 + 10 + 97 = 320 pt (right edge flush with DetailRow).
     static let pairedCapacityWidth: CGFloat = 92
-    static let pairedEnergyWidth: CGFloat = 84
+    static let pairedEnergyWidth: CGFloat = 97
 }
 
 private struct DetailSection<Content: View>: View {
@@ -814,7 +813,7 @@ private struct DetailRow: View {
 private struct CapacityEnergyHeader: View {
     var body: some View {
         HStack(alignment: .center, spacing: DetailLayout.hSpacing) {
-            Color.clear.frame(width: DetailLayout.pairedLabelWidth)
+            Color.clear.frame(width: DetailLayout.labelWidth)
             Text(String(localized: "Capacity (mAh)"))
                 .frame(width: DetailLayout.pairedCapacityWidth, alignment: .trailing)
             Divider().frame(height: 12)
@@ -823,24 +822,25 @@ private struct CapacityEnergyHeader: View {
         }
         .font(.system(size: 10, weight: .semibold))
         .foregroundStyle(.tertiary)
+        .padding(.top, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 /// Capacity (mAh) on the left, energy (Wh) on the right, separated by a hairline.
-/// Both columns are right-aligned with monospaced digits; energy uses a distinct
-/// tint so the two units read apart at a glance.
+/// Both columns are right-aligned with monospaced digits; the column header and
+/// hairline distinguish the two units.
 private struct CapacityEnergyRow: View {
     let label: String
     let capacity: String
     let energy: String
 
     var body: some View {
-        HStack(alignment: .center, spacing: DetailLayout.hSpacing) {
+        HStack(alignment: .top, spacing: DetailLayout.hSpacing) {
             Text(label)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
-                .frame(width: DetailLayout.pairedLabelWidth, alignment: .leading)
+                .frame(width: DetailLayout.labelWidth, alignment: .leading)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
