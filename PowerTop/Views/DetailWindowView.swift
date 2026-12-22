@@ -215,18 +215,12 @@ struct DetailWindowView: View {
                 barTint: healthColor
             )
             OverviewMetricRow(
-                label: String(localized: "Cycle Count"),
+                label: String(localized: "Cycle / Design Life"),
                 value: cycleCountText,
                 barValue: cycleCountBar?.0,
                 barTotal: cycleCountBar?.1 ?? 100,
                 barTint: .secondary
             )
-            if let designCycles = data.designCycleCount {
-                DetailRow(
-                    label: String(localized: "design life"),
-                    value: "\(designCycles)"
-                )
-            }
 
             // Capacity and energy paired on one row: capacity first, energy
             // after a divider, with a column header to distinguish the units.

@@ -34,6 +34,7 @@
 "Health" = "Health";
 "Battery Temp" = "Battery Temp";
 "Cycle Count" = "Cycle Count";
+"Cycle / Design Life" = "Cycles / Design Life";
 "Battery Voltage" = "Battery Voltage";
 "Not Charging Reason" = "Not Charging Reason";
 
