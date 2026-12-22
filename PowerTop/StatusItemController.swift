@@ -187,26 +187,41 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
     /// Size the status item to the drawn title/icon instead of a fixed 30/46 pt slot.
     private func applyCompactLength(on button: NSStatusBarButton) {
         let font = button.font ?? NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-        // Measure against a fixed two-digit baseline, not the live title, so the
-        // item never shifts as the percentage goes 9% -> 10% or power crosses
-        // 9W -> 10W. The drawn text still shows the real value; only the slot
-        // width is stabilised. Pick the baseline matching the current mode.
-        let baseline: String
-        if button.title.contains("W") {
-            // Power mode: title is "<n>% <n>W" or "<n>W" (with an optional warning mark).
-            baseline = button.title.contains("⚠") ? "100% ⚠ 100W" : "100% 100W"
-        } else if button.title.contains("%") {
-            baseline = "100%"
-        } else {
-            baseline = button.title
-        }
-        let textWidth = (baseline as NSString).size(withAttributes: [.font: font]).width
+        // Fit the item to what is drawn right now. Measurement uses a zero-padded
+        // copy of the title: a single-digit watt value ("9W") is measured as
+        // "09W" so switching 9W <-> 10W does not shift the item, while the drawn
+        // title keeps the real value. This is not a fixed baseline — it is the
+        // current number padded only when it has one digit.
+        let title = button.title
+        let measuredTitle = paddedWattTitle(title)
+        let textWidth = (measuredTitle as NSString).size(withAttributes: [.font: font]).width
         let imageWidth = button.image?.size.width ?? 0
-        let gap: CGFloat = !baseline.isEmpty && imageWidth > 0 ? 4 : 0
-        let compactWidth = max(24, ceil(textWidth + imageWidth + gap) + 4)
+        let gap: CGFloat = !title.isEmpty && imageWidth > 0 ? 4 : 0
+        let compactWidth = max(24, ceil(textWidth + imageWidth + gap))
         guard abs(statusItem.length - compactWidth) > 0.5 else { return }
         statusItem.length = compactWidth
         scheduleReanchor()
+    }
+
+    /// Measurement-only copy of the title: each watt number with one digit gets
+    /// a leading zero ("9W" -> "09W", "9% 9W" -> "9% 09W", "⚠ 9W" -> "⚠ 09W").
+    /// Two- and three-digit values, non-watt text, and the displayed title are
+    /// untouched. Ranges come from the original title and replacements run
+    /// back-to-front so earlier ranges stay valid as the string grows.
+    private func paddedWattTitle(_ title: String) -> String {
+        let pattern = #"(\d+)W"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return title }
+        let ns = title as NSString
+        let matches = regex.matches(in: title, range: NSRange(location: 0, length: ns.length))
+        var result = title
+        for match in matches.reversed() {
+            let range = match.range(at: 1)
+            let digits = ns.substring(with: range)
+            if digits.count < 2 {
+                result = (result as NSString).replacingCharacters(in: range, with: "0\(digits)")
+            }
+        }
+        return result
     }
 
     private func applySymbol(named name: String, on button: NSStatusBarButton, amber: Bool = false) {

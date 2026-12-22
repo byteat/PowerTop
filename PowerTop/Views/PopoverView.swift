@@ -397,23 +397,21 @@ struct PopoverView: View {
 
     private var footerSection: some View {
         VStack(spacing: 6) {
-            Button {
-                openSettingsWindow()
-            } label: {
-                HStack {
-                    Image(systemName: "gearshape")
-                    Text(String(localized: "Settings"))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.tertiary)
-                }
-                .font(.system(size: 12))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+            // Settings is a display-only row. Hovering footerSection opens the
+            // .settings panel (onHover below), so the panel is the entry point;
+            // its toggles and buttons stay fully operable.
+            HStack {
+                Image(systemName: "gearshape")
+                Text(String(localized: "Settings"))
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.tertiary)
             }
-            .modifier(GlassActionButton())
-            .focusEffectDisabled()
+            .font(.system(size: 12))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.quaternary, in: Capsule())
 
             HStack {
                 Spacer()
@@ -433,9 +431,6 @@ struct PopoverView: View {
         }
     }
 
-    private func openSettingsWindow() {
-        HoverPanelController.shared.show(.settings, nextTo: hoverSourceWindow?())
-    }
 }
 
 // MARK: - Popover metric bar row
@@ -478,28 +473,5 @@ private struct PopoverMetricBarRow: View {
                 .frame(minWidth: Self.valueMinWidth, alignment: .trailing)
         }
         .font(.system(size: 12))
-    }
-}
-
-/// Functional-layer action rows use the system Liquid Glass button on macOS 26+.
-/// Older systems fall back to a translucent material. Labels keep the system
-/// default colour; the hit region stays at least 44 pt tall.
-private struct GlassActionButton: ViewModifier {
-    func body(content: Content) -> some View {
-        // The popover tints orange while Low Power Mode is on. Keep action
-        // buttons on the system default so their press state never turns amber;
-        // orange stays reserved for the Low Power Mode indicator.
-        if #available(macOS 26.0, *) {
-            content
-                .tint(.primary)
-                .buttonStyle(.glass)
-                .frame(minHeight: 44)
-        } else {
-            content
-                .tint(.primary)
-                .buttonStyle(.plain)
-                .background(.ultraThinMaterial, in: Capsule())
-                .frame(minHeight: 44)
-        }
     }
 }
