@@ -5,7 +5,7 @@
 一个简洁轻量的菜单栏应用，实时显示你的 MacBook 正在消耗多少功率。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.4-blue" />
+  <img src="https://img.shields.io/badge/version-1.4.5-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -28,12 +28,13 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 - **电池概览** — 快速查看电量、健康度、温度和循环次数。
 - **预估剩余时间** — 在 Popover 和详细参数中估算可用时间；支持 macOS 充电上限（80/85/90/95%）及 AlDente 等第三方工具。
 - **详细参数窗口** — 自动识别电芯拓扑（如 3S2P）、串联组电压、并联节电流、充电状态与生命周期统计。
-- **电池图标与百分比** — 菜单栏图标跟随系统电池样式，可显示电量百分比。
+- **系统电池图标与百分比** — 菜单栏图标跟随系统分档电池样式，可显示电量百分比。
 - **低电量模式联动** — 跟随系统低电量模式，开启时界面变为琥珀色。
-- **Wh 能量** — 设计总容量、满电总容量与当前总容量，单位瓦时（Wh）。
-- **耗电前五** — 当前 CPU 占用最高的 5 个进程及其估算功率（CPU 占比 × 系统功率，非 Apple 官方每 App 瓦数）。
-- **设置窗口** — 菜单栏、低电量模式与通用设置集中管理。
-- **悬停侧边面板** — 鼠标悬停在 Popover 区域时，侧边自动弹出对应面板；指针移入面板不关闭。
+- **容量与能量同行** — 设计、当前满充、剩余容量（mAh）与对应的设计、满电、当前总能量（Wh）并排显示。
+- **耗电前五** — 当前 CPU 占用最高的 5 个进程及其估算功率（CPU 占比 × 系统功率，未计入 GPU；macOS 无免 root 的每进程 GPU 接口，非 Apple 官方每 App 瓦数）。
+- **设置面板** — 菜单栏、低电量模式与通用设置集中管理；悬停「设置」行即可展开。
+- **悬停侧边面板** — 鼠标悬停在 Popover 区域时，侧边自动弹出对应面板，垂直跟随悬停行并避让屏幕边界；指针移入面板不关闭。
+- **液态玻璃** — macOS 26 及以上功能层控件使用系统液态玻璃，旧系统降级为半透明材质。
 
 数据实时更新，即使在插拔电源的瞬间也能保持准确可靠。
 
@@ -50,7 +51,7 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 
 ### 下载安装（推荐）
 
-从 [Releases](https://github.com/kDolphin/PowerTop/releases) 页面下载最新的 `PowerTop.zip`：
+从 [Releases](https://github.com/byteat/PowerTop/releases) 页面下载最新的 `PowerTop.zip`：
 
 1. 解压文件
 2. 把 `PowerTop.app` 拖到「应用程序」文件夹
@@ -59,7 +60,7 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 ### 从源码构建
 
 ```bash
-git clone https://github.com/kDolphin/PowerTop.git
+git clone https://github.com/byteat/PowerTop.git
 cd PowerTop
 bash build.sh
 open build/PowerTop.app
@@ -75,7 +76,7 @@ open build/PowerTop.app
 1. 打开 PowerTop，图标会出现在菜单栏。
 2. 点击图标即可看到功率流向图和当前各项数据。
 3. 在弹窗底部开启「菜单栏显示功率」，即可让功率数值常驻菜单栏。
-4. 点击「详细参数」可查看完整的功率和电池信息。
+4. 悬停「详细参数」查看完整的功率和电池信息；悬停「设置」打开偏好设置。
 
 ## 截图展示
 
@@ -96,6 +97,17 @@ open build/PowerTop.app
 | <a href="screenshot/detail-window-health.png" target="_blank"><img src="screenshot/detail-window-health.png" width="400" alt="功率与电池健康"></a> | <a href="screenshot/detail-window-cells.png" target="_blank"><img src="screenshot/detail-window-cells.png" width="400" alt="电芯拓扑与均衡"></a> |
 
 ## 更新内容
+
+### v1.4.5
+
+- **Apple 风格界面** — 系统电池分档图标、低电量模式琥珀色联动；macOS 26+ 使用系统液态玻璃，旧系统降级半透明材质。
+- **设置面板** — 菜单栏、低电量模式与通用设置集中到悬停面板；「详细参数」「设置」两行改为纯展示。
+- **耗电前五** — 按 CPU 占比 × 系统功率估算功率，面板内注明估算依据与未计入 GPU 的限制。
+- **容量与能量同行** — 设计/满充/剩余容量（mAh）与对应 Wh 能量并排显示；统一行对齐、分隔符居中、分区图标着色。
+- **悬停面板** — 按内容自适应尺寸、垂直跟随悬停行并避让屏幕边界；紧凑详情面板去掉嵌套背景。
+- **修复** — 插电瞬间状态栏刷新、悬停面板映射与截断、1200pt 溢出、按钮点击变橙、系统功耗行圆角与中文文案。
+
+完整版本档案见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
 
 ### v1.4.4
 
@@ -168,7 +180,7 @@ open build/PowerTop.app
 
 - 详细参数窗口重设计、平铺布局、休眠唤醒后菜单栏即时刷新、0W idle 修复、电芯压差摘要
 
-[更早版本 →](https://github.com/kDolphin/PowerTop/releases)
+[更早版本 →](https://github.com/byteat/PowerTop/releases)
 
 ## 许可证
 

@@ -1,0 +1,52 @@
+# Release Notes / 更新说明
+
+PowerTop · macOS 菜单栏电源与电池监控应用 / menu bar power and battery monitor
+
+## v1.4.5
+
+### New Features / 新增功能
+
+| # | English | 中文 |
+| --- | --- | --- |
+| 1 | System battery symbols by charge level, with optional percentage in the menu bar. | 菜单栏图标跟随系统分档电池样式，可显示电量百分比。 |
+| 2 | Low Power Mode state: amber tint while Low Power Mode is on. | 低电量模式联动：开启时界面呈琥珀色。 |
+| 3 | Liquid Glass on functional-layer controls for macOS 26+, with a translucent material fallback on older systems. | macOS 26+ 功能层控件使用系统液态玻璃，旧系统降级为半透明材质。 |
+| 4 | Settings panel holding menu bar, Low Power Mode and General preferences; opened by hovering the Settings row. | 设置面板集中管理菜单栏、低电量模式与通用偏好；悬停「设置」行展开。 |
+| 5 | Top 5 power users with estimated wattage (CPU share × system power, GPU excluded, not official per-app watts). | 耗电前五 App 及估算功率（CPU 占比 × 系统功率，未计入 GPU，非官方每 App 瓦数）。 |
+| 6 | Capacity (mAh) and energy (Wh) paired on one row: design, full-charge and current. | 容量（mAh）与能量（Wh）同行并排：设计、满充、当前三项。 |
+| 7 | Hover side panels sized to content, vertically aligned with the hovered row, clamped to the visible screen. | 悬停侧边面板按内容自适应尺寸，垂直跟随悬停行并避让屏幕边界。 |
+| 8 | Compact detail panel drops nested backgrounds; capacity and energy columns share one aligned grid. | 紧凑详情面板去除嵌套背景；容量与能量列统一对齐坐标系。 |
+
+### Fixes / 修复的 bug
+
+| # | English | 中文 |
+| --- | --- | --- |
+| 1 | Status bar refreshes immediately on AC plug-in even when the rounded watt number is unchanged. | 插电瞬间状态栏立即刷新，整瓦数未变时也重绘。 |
+| 2 | Hover panel maps Details and Settings rows to their own panels; no click required. | 「详细参数」「设置」悬停映射各自面板，无需点击。 |
+| 3 | Hover panel height follows content and stays inside the screen; no 1200pt overflow. | 悬停面板高度随内容自适应且不出屏，消除 1200pt 溢出。 |
+| 4 | Action buttons no longer turn amber on press while Low Power Mode is on. | 低电量模式下操作按钮不再变橙。 |
+| 5 | System Power row uses the same Capsule corners, padding and alignment as the other rows; Chinese localization key fixed. | 系统功耗行圆角、内距与对齐与其他行一致；修正中文本地化 key。 |
+| 6 | Cycle / Design Life expressed in one row (`cycles / design cycles`); no duplicate row. | 「循环 / 设计寿命」单行表达（`当前 / 设计`），不再多列一行。 |
+| 7 | Single-digit watt values use an invisible leading zero for width measurement only; displayed text unchanged. | 个位瓦数仅在测宽时补不可见前导零，显示文字不变。 |
+| 8 | Device Information icon uses a blue semantic colour; scrollbar keeps 20pt from text; capacity/energy right edge aligns with other rows. | 设备信息图标改为蓝色语义色；滚动条距文字 20pt；容量/能量与其余数据右缘齐平。 |
+
+## Older versions / 旧版本
+
+| Version | English | 中文 |
+| --- | --- | --- |
+| v1.4.4 | Charger spec row: adapter wattage and description stay on one line in the popover, aligned with the other metrics. | 充电器规格：弹出层里瓦数和适配器描述保持同一行，与其它指标对齐。 |
+| v1.4.3 | Menu bar fit: size the status item to the wattage label, keep the open popover anchored when the item moves, and show percent plus watts in the tooltip. Thanks to @yanrui20 for these ideas in PR #15 (this release takes only that status-item slice). | 菜单栏贴合：状态项按功率文字收紧宽度，弹出层开着时跟着按钮移动，悬停显示电量与瓦数。感谢 @yanrui20 在 PR #15 里提出的这些思路（本版只采纳了状态栏这一小块）。 |
+| v1.4.2 | Popover dismiss: clicking outside the panel closes it on macOS 15/26 as well (issue #13). | 弹出框收回：点击空白处即可关闭面板（菜单栏应用在 macOS 15/26 上系统 `.transient` 经常不生效；issue #13）。 |
+| v1.4.1 | Menu bar label: use the native status item title so wattage no longer jumps after the first refresh or stay emphasized when switching displays. | 菜单栏标签：改用系统状态栏按钮绘制功率数字，避免首次刷新后左右跳动，以及切换屏幕窗口时文字一直处于高亮。 |
+| v1.4.0 | System popover: menu bar panel uses a standard `NSPopover` (corners, material and size follow the system). Fixes background/corner glitches when content height changes. | 系统弹出框：菜单栏面板改用标准 `NSPopover`（圆角、材质、尺寸跟系统走），修复内容变高变矮时底色/圆角错位。 |
+| v1.3.9 | Supplement time-to-empty: when estimating battery time during AC + battery supplement, use pack outflow only, not full system load (thanks @Collinw24, issue #12). | 补电剩余时间：AC + 电池补电时，自算放空时间只按电池实际放电功率，不再用整机功耗（感谢 @Collinw24，issue #12）。 |
+| v1.3.8 | Manufacture date: read explicit `ManufactureDate` from the pack (`YYYY-MM-DD`); stop treating `ManufacturerData` as a week code (thanks @Collinw24, PR #10 / issue #7). | 制造日期：从电池 pack 读取明确的 `ManufactureDate`（`YYYY-MM-DD`），不再把 `ManufacturerData` 当成周次（感谢 @Collinw24，PR #10 / issue #7）。 |
+| v1.3.7 | AC power-gap classification: when system load exceeds AC input, only treat the battery as discharging if amperage or BatteryPower shows discharge (issue #8). | AC 功率差判定：系统负载高于 AC 输入时，仅在电流或 BatteryPower 明确显示放电时才判为电池补电（issue #8）。 |
+| v1.3.6 | Manufacture date parsing: prefer length-prefixed fields in `ManufacturerData` and reject far-future week codes (issue #7). | 制造日期解析：优先按 `ManufacturerData` 长度前缀字段解析，并拒绝不合理的未来周次（issue #7）。 |
+| v1.3.5 | Popover type consistency: battery level and health rows use the same 12pt system font as other metric rows. | Popover 字号统一：电量/健康度行与其它指标行一致使用 12pt 系统字体。 |
+| v1.3.4 | Aligned metric bars, shared fixed columns in the detail window (480pt), and a broadly available Cell Data SF Symbol (thanks @YangFong). | 进度条对齐、详细参数统一固定列（480pt）、电芯数据图标改用兼容性更好的 SF Symbol（感谢 @YangFong）。 |
+| v1.3.3 | Charge-limit-aware estimates and smarter limit detection (macOS Settings, AlDente, Optimized Charging). | 充电上限感知的预计充满时间与更智能的上限检测。 |
+| v1.3.2 | Battery health fix from `BatteryData` on Apple Silicon; compact detail window with aligned bars. | 从 Apple Silicon 的 `BatteryData` 正确读取电池健康；紧凑详细窗口与对齐进度条。 |
+| v1.3.1 | Adaptive cell topology detected from IOKit (e.g. 2S2P on Air, 3S2P on Pro). | 从 IOKit 自动识别电芯拓扑（如 Air 的 2S2P、Pro 的 3S2P）。 |
+| v1.3.0 | Estimated battery time, Apple Silicon cell data fix, clearer cell balance and detail window polish. | 预估剩余时间、Apple Silicon 电芯数据修复、电芯均衡更清晰与详细参数优化。 |
+| v1.2.0 | Redesigned detail window, flat layout, instant menu bar updates after wake, 0 W idle fix, cell balance summary. | 详细参数窗口重设计、平铺布局、休眠唤醒后菜单栏即时刷新、0W idle 修复、电芯压差摘要。 |

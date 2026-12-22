@@ -5,7 +5,7 @@
 A clean, lightweight menu bar app that shows you exactly how much power your MacBook is using.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.4-blue" />
+  <img src="https://img.shields.io/badge/version-1.4.5-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -28,12 +28,13 @@ It gives you clear, real-time power information directly in the menu bar and a s
 - **Battery overview** — Quick view of battery level, health, temperature, and cycle count.
 - **Estimated battery time** — Time to empty or full in the popover and detail view; respects macOS charge limits (80/85/90/95%) and third-party apps like AlDente.
 - **Detailed information** — Auto-detected cell topology (e.g. 3S2P), series-group voltage, parallel cell currents, charging status, and lifetime stats.
-- **Battery icon with percentage** — Menu bar icon follows the system battery symbols and can show the charge percentage.
+- **System battery icon with percentage** — Menu bar icon follows the system's filled battery symbols by charge level and can show the charge percentage.
 - **Low Power Mode aware** — Follows the system Low Power Mode and turns amber while it is on.
-- **Energy in Wh** — Design, full-charge and current capacity in watt-hours next to the mAh figures.
-- **Top 5 power users** — The five processes using the most CPU, with an estimated wattage (CPU share × system power, not official per-app watts).
-- **Settings window** — Menu bar, Low Power Mode and General preferences in one place.
-- **Hover side panels** — Hover a region in the popover to open its panel to the side; the panel stays while the pointer is over it.
+- **Capacity and energy side by side** — Design, full-charge and current capacity in mAh paired with design, full-charge and current energy in Wh on the same row.
+- **Top 5 power users** — The five processes using the most CPU, with an estimated wattage (CPU share × system power, GPU excluded; macOS has no public per-process GPU API without root, so these are not official per-app watts).
+- **Settings panel** — Menu bar, Low Power Mode and General preferences in one place; hover the Settings row to open it.
+- **Hover side panels** — Hover a region in the popover to open its panel to the side, vertically aligned with the hovered row and clamped to the visible screen; the panel stays while the pointer is over it.
+- **Liquid Glass** — Functional-layer controls use Apple's system Liquid Glass on macOS 26 and later, falling back to a translucent material on older systems.
 
 Everything updates live and stays accurate even when you plug in or unplug your charger.
 
@@ -50,7 +51,7 @@ It's a small, native app that does one thing well — no bloat, no subscriptions
 
 ### Download (Recommended)
 
-Download the latest `PowerTop.zip` from the [Releases](https://github.com/kDolphin/PowerTop/releases) page:
+Download the latest `PowerTop.zip` from the [Releases](https://github.com/byteat/PowerTop/releases) page:
 
 1. Unzip the file
 2. Drag `PowerTop.app` into your `/Applications` folder
@@ -59,7 +60,7 @@ Download the latest `PowerTop.zip` from the [Releases](https://github.com/kDolph
 ### Build from Source
 
 ```bash
-git clone https://github.com/kDolphin/PowerTop.git
+git clone https://github.com/byteat/PowerTop.git
 cd PowerTop
 bash build.sh
 open build/PowerTop.app
@@ -75,7 +76,7 @@ open build/PowerTop.app
 1. Open PowerTop — the icon appears in your menu bar.
 2. Click the icon to open the popover with the power flow diagram and current readings.
 3. Turn on **Show Power in Menu Bar** at the bottom if you want the wattage always visible.
-4. Click **Details** for a full breakdown of power and battery information.
+4. Hover **Details** for the full breakdown of power and battery information; hover **Settings** for preferences.
 
 ## Screenshots
 
@@ -96,6 +97,17 @@ open build/PowerTop.app
 | <a href="screenshot/detail-window-health.png" target="_blank"><img src="screenshot/detail-window-health.png" width="400" alt="Power and battery health"></a> | <a href="screenshot/detail-window-cells.png" target="_blank"><img src="screenshot/detail-window-cells.png" width="400" alt="Cell topology and balance"></a> |
 
 ## What's New
+
+### v1.4.5
+
+- **Apple-style UI** — System battery symbols, Low Power Mode amber state, and Liquid Glass on macOS 26+ (translucent material fallback on older systems).
+- **Settings panel** — Menu bar, Low Power Mode and General preferences moved into a hover panel; the Details and Settings rows are display-only.
+- **Top 5 power users** — Estimated wattage from CPU share × system power, with the estimate and GPU limitation stated in the panel.
+- **Capacity + energy on one row** — Design / full-charge / current capacity in mAh paired with the matching Wh energy values; unified row alignment, divider centred between the two columns, and coloured section icons.
+- **Hover panels** — Content-sized panels that follow the hovered row vertically, avoid screen edges, and drop nested backgrounds in the compact detail view.
+- **Fixed**: status bar refresh on AC plug-in, hover panel mapping and truncation, 1200pt overflow, low-power tint on action buttons, rounded corners and Chinese localization of the power panel.
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full version archive.
 
 ### v1.4.4
 
@@ -168,7 +180,7 @@ open build/PowerTop.app
 
 - Redesigned detail window, flat layout, instant menu bar updates after wake, 0 W idle fix, cell balance summary
 
-[Older releases →](https://github.com/kDolphin/PowerTop/releases)
+[Older releases →](https://github.com/byteat/PowerTop/releases)
 
 ## License
 
