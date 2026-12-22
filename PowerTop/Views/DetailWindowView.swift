@@ -26,7 +26,7 @@ struct DetailWindowView: View {
                     unavailableState
                 }
             }
-            .padding(20)
+            .padding(compactInPanel ? 12 : 20)
         }
         // Standalone windows keep 480; inside the compact hover panel match its
         // 360 width so the content fills the panel without horizontal slack.
@@ -34,7 +34,13 @@ struct DetailWindowView: View {
         // In the panel the width comes from the panel body and the height is
         // bounded there; a minHeight here would expand the panel past the screen.
         .frame(minHeight: compactInPanel ? nil : 500)
-        .background(.windowBackground)
+        // The hover panel already has a glass surface; a second opaque window
+        // background here would cover it and create a nested frame.
+        .background {
+            if !compactInPanel {
+                Rectangle().fill(.windowBackground)
+            }
+        }
         .tint(monitor.lowPowerModeEnabled ? .orange : Color.accentColor)
         .focusEffectDisabled()
         .onAppear {
@@ -47,7 +53,7 @@ struct DetailWindowView: View {
     // MARK: - Current Power (merged power + contextual charging)
 
     private var currentPowerSection: some View {
-        DetailSection(title: String(localized: "Current Power"), icon: "bolt.fill", color: .green) {
+        DetailSection(title: String(localized: "Current Power"), icon: "bolt.fill", color: .green, compact: compactInPanel) {
             DetailRow(label: String(localized: "Power Source"), value: data.powerSourceDescription)
             DetailRow(
                 label: String(localized: "System Power"),
@@ -186,7 +192,7 @@ struct DetailWindowView: View {
     // MARK: - Battery Health
 
     private var batteryHealthSection: some View {
-        DetailSection(title: String(localized: "Battery Health"), icon: "heart.fill", color: healthColor) {
+        DetailSection(title: String(localized: "Battery Health"), icon: "heart.fill", color: healthColor, compact: compactInPanel) {
             DetailSubheading(String(localized: "At a Glance"))
             OverviewMetricRow(
                 label: String(localized: "Battery Level"),
@@ -313,7 +319,7 @@ struct DetailWindowView: View {
     // MARK: - Additional sections
 
     private var cellDataSection: some View {
-        DetailSection(title: String(localized: "Cell Data"), icon: "battery.100", color: .cyan) {
+        DetailSection(title: String(localized: "Cell Data"), icon: "battery.100", color: .cyan, compact: compactInPanel) {
             if let topology = cellTopologyDescription {
                 Text(topology)
                     .font(.system(size: 11))
@@ -367,7 +373,7 @@ struct DetailWindowView: View {
     }
 
     private var lifetimeSection: some View {
-        DetailSection(title: String(localized: "Lifetime Statistics"), icon: "clock.arrow.circlepath", color: .purple) {
+        DetailSection(title: String(localized: "Lifetime Statistics"), icon: "clock.arrow.circlepath", color: .purple, compact: compactInPanel) {
             DetailSubheading(String(localized: "Since First Use"))
             if let total = data.totalOperatingTimeMin {
                 let hours = total / 60
@@ -418,7 +424,7 @@ struct DetailWindowView: View {
     }
 
     private var deviceInfoSection: some View {
-        DetailSection(title: String(localized: "Device Information"), icon: "info.circle", color: .secondary) {
+        DetailSection(title: String(localized: "Device Information"), icon: "info.circle", color: .secondary, compact: compactInPanel) {
             if let serial = data.batterySerial {
                 DetailRow(label: String(localized: "Battery Serial Number"), value: serial)
             }
@@ -685,6 +691,9 @@ private struct DetailSection<Content: View>: View {
     let title: String
     let icon: String
     let color: Color
+    /// Compact mode is used inside the glass hover panel: drop the inner card
+    /// padding/background so sections do not nest inside additional frames.
+    var compact: Bool = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -695,10 +704,16 @@ private struct DetailSection<Content: View>: View {
             }
             .padding(.bottom, 2)
 
+            if compact { Divider() }
+
             content
         }
-        .padding(12)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .padding(compact ? 0 : 12)
+        .background {
+            if !compact {
+                RoundedRectangle(cornerRadius: 8).fill(.background.secondary)
+            }
+        }
     }
 }
 

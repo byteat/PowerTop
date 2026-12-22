@@ -28,6 +28,10 @@ final class HoverPanelController: ObservableObject {
     private var pointerInSource = false
     private var pointerInPanel = false
     private var currentContent: HoverPanelContent?
+    /// Screen Y captured once when a hovered region is entered. The panel is
+    /// centred on this Y so it follows the hovered row instead of the popover's
+    /// bottom edge; it is not re-read while the pointer moves into the panel.
+    private var hoverAnchorY: CGFloat?
 
     // Compact width shared by all three panels so none has empty side space.
     // Height stays content-driven (see position(nextTo:)); only width is fixed.
@@ -50,6 +54,10 @@ final class HoverPanelController: ObservableObject {
     func show(_ content: HoverPanelContent, nextTo source: NSWindow?) {
         cancelHide()
         pointerInSource = true
+        // onHover fires as the pointer enters the row, so mouseLocation is the
+        // screen Y of that row. Anchor it once here; later pointer movement
+        // (including entering the panel) must not move the panel.
+        hoverAnchorY = NSEvent.mouseLocation.y
         if currentContent != content {
             currentContent = content
             self.content = content
@@ -113,6 +121,7 @@ final class HoverPanelController: ObservableObject {
         currentContent = nil
         pointerInSource = false
         pointerInPanel = false
+        hoverAnchorY = nil
     }
 
     // MARK: - Panel construction
@@ -167,8 +176,9 @@ final class HoverPanelController: ObservableObject {
         var x = rightX + width <= screen.maxX ? rightX : leftX
         x = max(screen.minX + 8, min(x, screen.maxX - width - 8))
 
-        // Keep the panel vertically aligned with the source but fully on screen.
-        var y = source.frame.minY
+        // Centre the panel on the anchored hover row, then clamp to the screen.
+        // Fall back to the source bottom edge if no anchor was captured.
+        var y = hoverAnchorY.map { $0 - height / 2 } ?? source.frame.minY
         y = max(screen.minY + 8, min(y, screen.maxY - height - 8))
 
         panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
