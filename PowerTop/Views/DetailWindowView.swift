@@ -681,12 +681,9 @@ private enum DetailLayout {
     static let labelWidth: CGFloat = 120
     static let barWidth: CGFloat = 80
     static let hSpacing: CGFloat = 10
-    // Capacity is right-aligned in its column and energy is left-aligned in its
-    // column, so the divider (with equal 10 pt gaps on both sides) sits exactly
-    // between the capacity value's right edge and the energy value's left edge.
-    // 120 + 10 + 121 + 10 + 1 + 10 + 48 = 320 pt (right edge flush).
+    // Capacity uses a fixed right-aligned column; energy is pushed to the right
+    // edge by symmetric flexible spacers around the divider, matching DetailRow.
     static let pairedCapacityWidth: CGFloat = 121
-    static let pairedEnergyWidth: CGFloat = 48
 }
 
 private struct DetailSection<Content: View>: View {
@@ -819,15 +816,16 @@ private struct DetailRow: View {
 /// Column header for the paired capacity / energy rows.
 private struct CapacityEnergyHeader: View {
     var body: some View {
-        HStack(alignment: .center, spacing: DetailLayout.hSpacing) {
+        HStack(alignment: .center, spacing: 0) {
             Color.clear.frame(width: DetailLayout.labelWidth)
+            Spacer(minLength: DetailLayout.hSpacing).frame(width: DetailLayout.hSpacing)
             Text(String(localized: "Capacity (mAh)"))
                 .frame(width: DetailLayout.pairedCapacityWidth, alignment: .trailing)
+            Spacer(minLength: DetailLayout.hSpacing)
             Divider().frame(height: 12)
+            Spacer(minLength: DetailLayout.hSpacing)
             Text(String(localized: "Energy (Wh)"))
-                .frame(width: DetailLayout.pairedEnergyWidth, alignment: .leading)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.trailing)
         }
         .font(.system(size: 10, weight: .semibold))
         .foregroundStyle(.tertiary)
@@ -837,15 +835,16 @@ private struct CapacityEnergyHeader: View {
 }
 
 /// Capacity (mAh) on the left, energy (Wh) on the right, separated by a hairline.
-/// The divider sits in the exact middle of the gap between the capacity value's
-/// right edge and the energy value's left edge (equal 10 pt gaps on both sides).
+/// Symmetric spacers around the divider centre it between the capacity value's
+/// right edge and the energy value's left edge; the trailing spacer pushes the
+/// energy value to the same right edge as DetailRow.value.
 private struct CapacityEnergyRow: View {
     let label: String
     let capacity: String
     let energy: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: DetailLayout.hSpacing) {
+        HStack(alignment: .top, spacing: 0) {
             Text(label)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
@@ -853,6 +852,8 @@ private struct CapacityEnergyRow: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: DetailLayout.hSpacing).frame(width: DetailLayout.hSpacing)
 
             Text(capacity)
                 .font(.system(size: 12))
@@ -862,15 +863,19 @@ private struct CapacityEnergyRow: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
 
+            Spacer(minLength: DetailLayout.hSpacing)
+
             Divider().frame(height: 12)
+
+            Spacer(minLength: DetailLayout.hSpacing)
 
             Text(energy)
                 .font(.system(size: 12))
                 .monospacedDigit()
                 .foregroundStyle(.primary)
-                .frame(width: DetailLayout.pairedEnergyWidth, alignment: .leading)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
+                .multilineTextAlignment(.trailing)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
