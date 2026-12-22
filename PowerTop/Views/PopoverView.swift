@@ -273,8 +273,8 @@ struct PopoverView: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
             .background(.quaternary, in: Capsule())
 
             if data.effectiveIsOnAC && !data.isConnectingAC {
@@ -322,6 +322,22 @@ struct PopoverView: View {
 
     private var batterySection: some View {
         VStack(spacing: 6) {
+            // Details is a display-only row placed first in this group.
+            // Hovering still opens the .details panel via batterySection's
+            // onHover; clicking does nothing.
+            HStack {
+                Image(systemName: "chart.bar.doc.horizontal")
+                Text(String(localized: "Details"))
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.tertiary)
+            }
+            .font(.system(size: 12))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.quaternary, in: Capsule())
+
             let levelTint: Color = data.batteryPercent <= 20
                 ? .red
                 : (data.batteryPercent <= 50 ? .orange : .green)
@@ -375,21 +391,6 @@ struct PopoverView: View {
                     wrapsValue: true
                 )
             }
-
-            // Details is a display-only row. Hovering still opens the .details
-            // panel via batterySection's onHover; clicking does nothing.
-            HStack {
-                Image(systemName: "chart.bar.doc.horizontal")
-                Text(String(localized: "Details"))
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.tertiary)
-            }
-            .font(.system(size: 12))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(.quaternary, in: Capsule())
         }
     }
 

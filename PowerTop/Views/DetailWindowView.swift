@@ -28,7 +28,9 @@ struct DetailWindowView: View {
             }
             .padding(20)
         }
-        .frame(width: Self.preferredWidth)
+        // Standalone windows keep 480; inside the compact hover panel match its
+        // 360 width so the content fills the panel without horizontal slack.
+        .frame(width: compactInPanel ? 360 : Self.preferredWidth)
         // In the panel the width comes from the panel body and the height is
         // bounded there; a minHeight here would expand the panel past the screen.
         .frame(minHeight: compactInPanel ? nil : 500)
