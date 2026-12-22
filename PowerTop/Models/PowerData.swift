@@ -354,6 +354,26 @@ struct PowerData {
         return Double(capacity) * Double(soc) / 100.0 * Double(voltage) / 1_000_000.0
     }
 
+    /// mAh × mV / 1e6 = Wh. Pack voltage is the only voltage we read live; using it for
+    /// all three figures keeps them comparable (a fixed nominal voltage would drift as
+    /// the pack voltage sags).
+    private func energyWh(from capacityMAH: Int?) -> Double? {
+        guard let capacity = capacityMAH, capacity > 0,
+              let voltage = batteryVoltageMV, voltage > 0 else { return nil }
+        return Double(capacity) * Double(voltage) / 1_000_000.0
+    }
+
+    /// Design (as-shipped) total capacity in Wh.
+    var designEnergyWh: Double? { energyWh(from: designCapacityMAH) }
+
+    /// Full-charge total capacity in Wh (current maximum the pack can hold).
+    var fullChargeEnergyWh: Double? {
+        energyWh(from: fullChargeCapacityMAH ?? rawMaxCapacityMAH ?? nominalChargeCapacityMAH)
+    }
+
+    /// Charge currently stored in Wh.
+    var currentEnergyWh: Double? { remainingEnergyWh }
+
     var isAtChargeLimit: Bool {
         guard isBatteryCharging else { return false }
         let currentSoc = stateOfCharge ?? batteryPercent

@@ -9,6 +9,7 @@ import ServiceManagement
 @Observable
 final class PowerMonitor {
     private static let showPowerInMenuBarKey = "showPowerInMenuBar"
+    private static let showBatteryPercentKey = "showBatteryPercentInMenuBar"
 
     var currentData: PowerData = .empty
     /// Bumped on each publish so MenuBarExtra label can refresh (SwiftUI may not redraw otherwise).
@@ -35,6 +36,16 @@ final class PowerMonitor {
             UserDefaults.standard.set(showPowerInMenuBar, forKey: Self.showPowerInMenuBarKey)
         }
     }
+    /// Show the battery percentage next to the menu bar icon.
+    var showBatteryPercentInMenuBar: Bool {
+        didSet {
+            UserDefaults.standard.set(showBatteryPercentInMenuBar, forKey: Self.showBatteryPercentKey)
+        }
+    }
+    /// Mirrors the system Low Power Mode so the UI can tint consistently.
+    var lowPowerModeEnabled: Bool = false
+    /// Top power-hungry apps, refreshed with the normal power tick.
+    let processSampler = ProcessPowerSampler()
 
     private var timer: Timer?
     private var powerSourceNotifier: CFRunLoopSource?
@@ -43,6 +54,8 @@ final class PowerMonitor {
     private var pendingRefreshWorkItems: [DispatchWorkItem] = []
     private let updateInterval: TimeInterval = 2.0
     private let connectingACTimeout: TimeInterval = 3.0
+    /// pmset / ps are process spawns; sample them every third tick (~6 s).
+    private var slowTick = 0
 
     private enum MachinePhase: Equatable {
         case onBattery
@@ -58,6 +71,8 @@ final class PowerMonitor {
     init() {
         launchAtLogin = (SMAppService.mainApp.status == .enabled)
         showPowerInMenuBar = UserDefaults.standard.bool(forKey: Self.showPowerInMenuBarKey)
+        showBatteryPercentInMenuBar = UserDefaults.standard.bool(forKey: Self.showBatteryPercentKey)
+        lowPowerModeEnabled = LowPowerMode.isEnabled()
     }
 
     func refreshNow() {
@@ -186,6 +201,11 @@ final class PowerMonitor {
         let (raw, available) = readPowerData()
         isDataAvailable = available
         publishDisplayData(from: raw)
+        slowTick += 1
+        if slowTick % 3 == 0 {
+            lowPowerModeEnabled = LowPowerMode.isEnabled()
+            processSampler.refresh(systemPowerW: currentData.systemPowerW)
+        }
     }
 
     private func handlePowerSourceEvent() {

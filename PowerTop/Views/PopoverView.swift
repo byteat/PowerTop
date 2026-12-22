@@ -5,13 +5,21 @@ struct PopoverView: View {
 
     let monitor: PowerMonitor
     var openDetails: (() -> Void)? = nil
+    /// Supplies the popover's own window so the hover panel can sit beside it.
+    var hoverSourceWindow: (() -> NSWindow?)? = nil
 
     private var data: PowerData { monitor.currentData }
+    private var hoverPanel: HoverPanelController { .shared }
+
+    private func hoverShow(_ content: HoverPanelContent) {
+        hoverPanel.show(content, nextTo: hoverSourceWindow?())
+    }
 
     var body: some View {
         contentSections
             .frame(width: Self.preferredWidth, alignment: .topLeading)
             .fixedSize(horizontal: false, vertical: true)
+            .tint(monitor.lowPowerModeEnabled ? .orange : Color.accentColor)
             .onAppear {
                 DispatchQueue.main.async {
                     NSApp.keyWindow?.makeFirstResponder(nil)
@@ -33,16 +41,23 @@ struct PopoverView: View {
             metricsSection
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
+                .onHover { inside in hoverChanged(inside, panel: .topApps) }
             Divider().padding(.horizontal, 12)
             batterySection
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
+                .onHover { inside in hoverChanged(inside, panel: .details) }
             Divider().padding(.horizontal, 12)
             footerSection
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
+                .onHover { inside in hoverChanged(inside, panel: .settings) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func hoverChanged(_ inside: Bool, panel: HoverPanelContent) {
+        if inside { hoverShow(panel) } else { hoverPanel.scheduleHide() }
     }
 
     private var unavailableBanner: some View {

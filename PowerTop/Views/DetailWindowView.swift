@@ -26,6 +26,7 @@ struct DetailWindowView: View {
         .frame(width: Self.preferredWidth)
         .frame(minHeight: 500)
         .background(.windowBackground)
+        .tint(monitor.lowPowerModeEnabled ? .orange : Color.accentColor)
         .focusEffectDisabled()
         .onAppear {
             DispatchQueue.main.async {
@@ -217,6 +218,20 @@ struct DetailWindowView: View {
             DetailRow(
                 label: String(localized: "Remaining Charge"),
                 value: formatCapacityMAH(data.remainingCapacityMAH)
+            )
+
+            DetailSubheading(String(localized: "Energy (Wh)"))
+            DetailRow(
+                label: String(localized: "Design Total"),
+                value: formatWh(data.designEnergyWh)
+            )
+            DetailRow(
+                label: String(localized: "Full Charge Total"),
+                value: formatWh(data.fullChargeEnergyWh)
+            )
+            DetailRow(
+                label: String(localized: "Current Total"),
+                value: formatWh(data.currentEnergyWh)
             )
 
             if hasChargingCareDetails {
@@ -581,6 +596,11 @@ struct DetailWindowView: View {
 
     private func formatCapacityMAH(_ value: Int?) -> String {
         value.map { "\($0) mAh" } ?? unavailableValue
+    }
+
+    private func formatWh(_ value: Double?) -> String {
+        guard let value else { return unavailableValue }
+        return String(format: "%.1f Wh", value)
     }
 
     private var hasElectricalReadings: Bool {

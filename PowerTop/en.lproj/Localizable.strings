@@ -161,3 +161,20 @@
 
 // Hardware availability
 "Built-in battery not detected. PowerTop requires a MacBook." = "Built-in battery not detected. PowerTop requires a MacBook.";
+
+// Settings & new features
+"Settings" = "Settings";
+"Menu Bar" = "Menu Bar";
+"Power" = "Power";
+"General" = "General";
+"Show Battery Percentage" = "Show Battery Percentage";
+"Low Power Mode" = "Low Power Mode";
+"Low Power Mode can only be changed in System Settings. PowerTop follows the system state and turns amber while it is on." = "Low Power Mode can only be changed in System Settings. PowerTop follows the system state and turns amber while it is on.";
+"Open Battery Settings…" = "Open Battery Settings…";
+"Energy (Wh)" = "Energy (Wh)";
+"Design Total" = "Design Total";
+"Full Charge Total" = "Full Charge Total";
+"Current Total" = "Current Total";
+"Top 5 Power Users" = "Top 5 Power Users";
+"Estimated from CPU share × system power. Not official per-app watts." = "Estimated from CPU share × system power. Not official per-app watts.";
+"Sampling…" = "Sampling…";

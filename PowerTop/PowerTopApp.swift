@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !didStart else { return }
         didStart = true
         monitor.start()
+        HoverPanelController.shared.configure(monitor: monitor)
         statusItemController = StatusItemController(monitor: monitor)
         if CommandLine.arguments.contains("--smoke-launch") {
             scheduleSmokeLaunchCheck()

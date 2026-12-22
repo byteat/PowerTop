@@ -30,6 +30,9 @@ SWIFT_FILES=(
     "$PROJECT_DIR/PowerTop/Utilities/BatteryTimeEstimator.swift"
     "$PROJECT_DIR/PowerTop/Utilities/BatteryChargeLimit.swift"
     "$PROJECT_DIR/PowerTop/Utilities/TemperatureUnits.swift"
+    "$PROJECT_DIR/PowerTop/Utilities/LowPowerMode.swift"
+    "$PROJECT_DIR/PowerTop/Utilities/ProcessPowerSampler.swift"
+    "$PROJECT_DIR/PowerTop/Utilities/HoverPanelController.swift"
     "$PROJECT_DIR/PowerTop/Models/PowerConnectionPhase.swift"
     "$PROJECT_DIR/PowerTop/Models/PowerData.swift"
     "$PROJECT_DIR/PowerTop/Services/PowerMonitor.swift"
@@ -37,6 +40,8 @@ SWIFT_FILES=(
     "$PROJECT_DIR/PowerTop/Views/MenuBarLabelView.swift"
     "$PROJECT_DIR/PowerTop/Views/PopoverView.swift"
     "$PROJECT_DIR/PowerTop/Views/DetailWindowView.swift"
+    "$PROJECT_DIR/PowerTop/Views/TopAppsView.swift"
+    "$PROJECT_DIR/PowerTop/Views/SettingsView.swift"
     "$PROJECT_DIR/PowerTop/StatusItemController.swift"
     "$PROJECT_DIR/PowerTop/PowerTopApp.swift"
 )

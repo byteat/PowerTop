@@ -28,6 +28,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
 
     func invalidate() {
         stopDismissMonitors()
+        HoverPanelController.shared.invalidate()
         anchorObservers.forEach { NotificationCenter.default.removeObserver($0) }
         anchorObservers.removeAll()
         popover.performClose(nil)
@@ -70,9 +71,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
+        HoverPanelController.shared.configure(monitor: monitor)
         let root = StatusPopoverContent(
             monitor: monitor,
             openDetails: { [weak self] in self?.openDetails() },
+            hoverSourceWindow: { [weak self] in self?.popover.contentViewController?.view.window },
             onMeasuredSize: { [weak self] size in
                 self?.applyPopoverSize(size)
             }
@@ -91,6 +94,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         withObservationTracking {
             _ = monitor.uiRefreshToken
             _ = monitor.showPowerInMenuBar
+            _ = monitor.showBatteryPercentInMenuBar
+            _ = monitor.lowPowerModeEnabled
             _ = monitor.isDataAvailable
             _ = monitor.currentData.menuBarPowerText
             _ = monitor.currentData.batteryPercent
@@ -105,10 +110,32 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
 
     private func statusSignature() -> String {
         if !monitor.isDataAvailable { return "nodata" }
+        var parts: [String] = []
         if monitor.showPowerInMenuBar {
-            return "power:\(monitor.currentData.menuBarPowerText)"
+            parts.append("power:\(monitor.currentData.menuBarPowerText)")
         }
-        return monitor.currentData.effectiveIsOnAC ? "icon:ac" : "icon:battery"
+        if monitor.showBatteryPercentInMenuBar {
+            parts.append("pct:\(monitor.currentData.batteryPercent)")
+        }
+        if parts.isEmpty {
+            parts.append(batterySymbolName)
+        }
+        return parts.joined(separator: "|")
+    }
+
+    /// The same filled battery symbols macOS uses, bucketed by charge level.
+    private var batterySymbolName: String {
+        let data = monitor.currentData
+        if data.isBatteryCharging { return "battery.100.bolt" }
+        if data.effectiveIsOnAC { return "bolt.fill" }
+        let level = data.batteryPercent
+        switch level {
+        case 0: return "battery.0"
+        case 1...25: return "battery.25"
+        case 26...50: return "battery.50"
+        case 51...75: return "battery.75"
+        default: return "battery.100"
+        }
     }
 
     private func updateStatusItem() {
@@ -129,16 +156,20 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         if monitor.showPowerInMenuBar {
             button.image = nil
             button.imagePosition = .noImage
-            button.title = monitor.currentData.menuBarPowerText
+            button.title = monitor.showBatteryPercentInMenuBar
+                ? "\(monitor.currentData.batteryPercent)% \(monitor.currentData.menuBarPowerText)"
+                : monitor.currentData.menuBarPowerText
             applyCompactLength(on: button)
             return
         }
 
-        button.title = ""
         applySymbol(
-            named: monitor.currentData.effectiveIsOnAC ? "bolt.fill" : "battery.50",
-            on: button
+            named: batterySymbolName,
+            on: button,
+            amber: monitor.lowPowerModeEnabled
         )
+        button.title = monitor.showBatteryPercentInMenuBar ? "\(monitor.currentData.batteryPercent)%" : ""
+        button.imagePosition = monitor.showBatteryPercentInMenuBar ? .imageLeading : .noImage
         applyCompactLength(on: button)
     }
 
@@ -165,10 +196,23 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         scheduleReanchor()
     }
 
-    private func applySymbol(named name: String, on button: NSStatusBarButton) {
+    private func applySymbol(named name: String, on button: NSStatusBarButton, amber: Bool = false) {
         let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)
-        image?.isTemplate = true
-        button.image = image
+        if amber {
+            // Low Power Mode lights the icon amber: render a coloured copy via SwiftUI.
+            let renderer = ImageRenderer(content: Image(systemName: name).foregroundStyle(Color.orange))
+            renderer.scale = button.window?.backingScaleFactor ?? 2
+            if let colored = renderer.nsImage {
+                colored.isTemplate = false
+                button.image = colored
+            } else {
+                image?.isTemplate = true
+                button.image = image
+            }
+        } else {
+            image?.isTemplate = true
+            button.image = image
+        }
         button.imagePosition = .imageOnly
     }
 
@@ -300,10 +344,11 @@ private struct PopoverMeasuredSizeKey: PreferenceKey {
 private struct StatusPopoverContent: View {
     let monitor: PowerMonitor
     let openDetails: () -> Void
+    let hoverSourceWindow: () -> NSWindow?
     let onMeasuredSize: (CGSize) -> Void
 
     var body: some View {
-        PopoverView(monitor: monitor, openDetails: openDetails)
+        PopoverView(monitor: monitor, openDetails: openDetails, hoverSourceWindow: hoverSourceWindow)
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(key: PopoverMeasuredSizeKey.self, value: proxy.size)
