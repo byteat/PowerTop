@@ -420,7 +420,7 @@ struct DetailWindowView: View {
     }
 
     private var deviceInfoSection: some View {
-        DetailSection(title: String(localized: "Device Information"), icon: "info.circle", color: .secondary, compact: compactInPanel) {
+        DetailSection(title: String(localized: "Device Information"), icon: "info.circle", color: .blue, compact: compactInPanel) {
             if let serial = data.batterySerial {
                 DetailRow(label: String(localized: "Battery Serial Number"), value: serial)
             }
@@ -681,10 +681,12 @@ private enum DetailLayout {
     static let labelWidth: CGFloat = 120
     static let barWidth: CGFloat = 80
     static let hSpacing: CGFloat = 10
-    // Capacity + energy paired columns fill the 320 pt compact-panel width:
-    // 120 + 10 + 92 + 10 + 1 + 10 + 77 = 320 pt (right edge flush with DetailRow).
-    static let pairedCapacityWidth: CGFloat = 92
-    static let pairedEnergyWidth: CGFloat = 77
+    // Capacity is right-aligned in its column and energy is left-aligned in its
+    // column, so the divider (with equal 10 pt gaps on both sides) sits exactly
+    // between the capacity value's right edge and the energy value's left edge.
+    // 120 + 10 + 121 + 10 + 1 + 10 + 48 = 320 pt (right edge flush).
+    static let pairedCapacityWidth: CGFloat = 121
+    static let pairedEnergyWidth: CGFloat = 48
 }
 
 private struct DetailSection<Content: View>: View {
@@ -823,7 +825,9 @@ private struct CapacityEnergyHeader: View {
                 .frame(width: DetailLayout.pairedCapacityWidth, alignment: .trailing)
             Divider().frame(height: 12)
             Text(String(localized: "Energy (Wh)"))
-                .frame(width: DetailLayout.pairedEnergyWidth, alignment: .trailing)
+                .frame(width: DetailLayout.pairedEnergyWidth, alignment: .leading)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
         .font(.system(size: 10, weight: .semibold))
         .foregroundStyle(.tertiary)
@@ -833,8 +837,8 @@ private struct CapacityEnergyHeader: View {
 }
 
 /// Capacity (mAh) on the left, energy (Wh) on the right, separated by a hairline.
-/// Both columns are right-aligned with monospaced digits; the column header and
-/// hairline distinguish the two units.
+/// The divider sits in the exact middle of the gap between the capacity value's
+/// right edge and the energy value's left edge (equal 10 pt gaps on both sides).
 private struct CapacityEnergyRow: View {
     let label: String
     let capacity: String
@@ -851,7 +855,7 @@ private struct CapacityEnergyRow: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(capacity)
-                .font(.system(size: 12, design: .rounded))
+                .font(.system(size: 12))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .frame(width: DetailLayout.pairedCapacityWidth, alignment: .trailing)
@@ -861,10 +865,10 @@ private struct CapacityEnergyRow: View {
             Divider().frame(height: 12)
 
             Text(energy)
-                .font(.system(size: 12, design: .rounded))
+                .font(.system(size: 12))
                 .monospacedDigit()
                 .foregroundStyle(.primary)
-                .frame(width: DetailLayout.pairedEnergyWidth, alignment: .trailing)
+                .frame(width: DetailLayout.pairedEnergyWidth, alignment: .leading)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         }
