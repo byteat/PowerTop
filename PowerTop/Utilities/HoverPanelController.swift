@@ -199,7 +199,7 @@ private struct HoverPanelBody: View {
         // content height. Position() measures this bounded size via fittingSize.
         .frame(maxHeight: HoverPanelController.bodyMaxHeight, alignment: .topLeading)
         .padding(8)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .modifier(GlassPanelBackground())
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .onHover { inside in
             if inside { controller.panelEntered() } else { controller.panelExited() }
@@ -210,5 +210,19 @@ private struct HoverPanelBody: View {
 extension HoverPanelController {
     static var bodyMaxHeight: CGFloat {
         max((NSScreen.main?.visibleFrame.height ?? 800) - screenMargin, panelMinHeight)
+    }
+}
+
+/// Functional-layer panel uses the system Liquid Glass material on macOS 26+;
+/// older systems fall back to a translucent material. Shape is unchanged so
+/// the panel's measured size (position()) stays the same.
+private struct GlassPanelBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12)
+        if #available(macOS 26.0, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content.background(.ultraThinMaterial, in: shape)
+        }
     }
 }

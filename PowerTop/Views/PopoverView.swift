@@ -391,11 +391,10 @@ struct PopoverView: View {
                         .foregroundStyle(.tertiary)
                 }
                 .font(.system(size: 12))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
             }
-            .buttonStyle(.plain)
+            .modifier(GlassActionButton())
             .focusEffectDisabled()
         }
     }
@@ -416,11 +415,10 @@ struct PopoverView: View {
                         .foregroundStyle(.tertiary)
                 }
                 .font(.system(size: 12))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
             }
-            .buttonStyle(.plain)
+            .modifier(GlassActionButton())
             .focusEffectDisabled()
 
             HStack {
@@ -498,5 +496,23 @@ private struct PopoverMetricBarRow: View {
                 .frame(minWidth: Self.valueMinWidth, alignment: .trailing)
         }
         .font(.system(size: 12))
+    }
+}
+
+/// Functional-layer action rows use the system Liquid Glass button on macOS 26+.
+/// Older systems fall back to a translucent material. Labels keep the system
+/// default colour; the hit region stays at least 44 pt tall.
+private struct GlassActionButton: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+                .buttonStyle(.glass)
+                .frame(minHeight: 44)
+        } else {
+            content
+                .buttonStyle(.plain)
+                .background(.ultraThinMaterial, in: Capsule())
+                .frame(minHeight: 44)
+        }
     }
 }
