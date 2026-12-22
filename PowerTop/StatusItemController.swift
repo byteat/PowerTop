@@ -187,9 +187,22 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
     /// Size the status item to the drawn title/icon instead of a fixed 30/46 pt slot.
     private func applyCompactLength(on button: NSStatusBarButton) {
         let font = button.font ?? NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-        let textWidth = (button.title as NSString).size(withAttributes: [.font: font]).width
+        // Measure against a fixed two-digit baseline, not the live title, so the
+        // item never shifts as the percentage goes 9% -> 10% or power crosses
+        // 9W -> 10W. The drawn text still shows the real value; only the slot
+        // width is stabilised. Pick the baseline matching the current mode.
+        let baseline: String
+        if button.title.contains("W") {
+            // Power mode: title is "<n>% <n>W" or "<n>W" (with an optional warning mark).
+            baseline = button.title.contains("⚠") ? "100% ⚠ 100W" : "100% 100W"
+        } else if button.title.contains("%") {
+            baseline = "100%"
+        } else {
+            baseline = button.title
+        }
+        let textWidth = (baseline as NSString).size(withAttributes: [.font: font]).width
         let imageWidth = button.image?.size.width ?? 0
-        let gap: CGFloat = textWidth > 0 && imageWidth > 0 ? 4 : 0
+        let gap: CGFloat = !baseline.isEmpty && imageWidth > 0 ? 4 : 0
         let compactWidth = max(24, ceil(textWidth + imageWidth + gap) + 4)
         guard abs(statusItem.length - compactWidth) > 0.5 else { return }
         statusItem.length = compactWidth

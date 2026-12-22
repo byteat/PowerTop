@@ -376,26 +376,20 @@ struct PopoverView: View {
                 )
             }
 
-            // The Details button lives in the battery section so hovering it
-            // maps to .details (batterySection's onHover). It previously sat in
-            // footerSection, whose .settings hover won and showed the wrong panel.
-            Button {
-                openDetailWindow()
-            } label: {
-                HStack {
-                    Image(systemName: "chart.bar.doc.horizontal")
-                    Text(String(localized: "Details"))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.tertiary)
-                }
-                .font(.system(size: 12))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+            // Details is a display-only row. Hovering still opens the .details
+            // panel via batterySection's onHover; clicking does nothing.
+            HStack {
+                Image(systemName: "chart.bar.doc.horizontal")
+                Text(String(localized: "Details"))
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.tertiary)
             }
-            .modifier(GlassActionButton())
-            .focusEffectDisabled()
+            .font(.system(size: 12))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.quaternary, in: Capsule())
         }
     }
 
@@ -436,18 +430,6 @@ struct PopoverView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
             }
-        }
-    }
-
-    private func openDetailWindow() {
-        if let openDetails {
-            openDetails()
-            return
-        }
-        let detailTitle = String(localized: "PowerTop Details")
-        if let window = NSApp.windows.first(where: { $0.title == detailTitle }) {
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
         }
     }
 
@@ -504,12 +486,17 @@ private struct PopoverMetricBarRow: View {
 /// default colour; the hit region stays at least 44 pt tall.
 private struct GlassActionButton: ViewModifier {
     func body(content: Content) -> some View {
+        // The popover tints orange while Low Power Mode is on. Keep action
+        // buttons on the system default so their press state never turns amber;
+        // orange stays reserved for the Low Power Mode indicator.
         if #available(macOS 26.0, *) {
             content
+                .tint(.primary)
                 .buttonStyle(.glass)
                 .frame(minHeight: 44)
         } else {
             content
+                .tint(.primary)
                 .buttonStyle(.plain)
                 .background(.ultraThinMaterial, in: Capsule())
                 .frame(minHeight: 44)

@@ -29,11 +29,12 @@ final class HoverPanelController: ObservableObject {
     private var pointerInPanel = false
     private var currentContent: HoverPanelContent?
 
-    // Content-dependent width: details show wide two-column rows, others are compact.
+    // Content-dependent width: details and top-apps both show wide two-column
+    // rows; only settings stays compact.
     fileprivate static func width(for content: HoverPanelContent) -> CGFloat {
         switch content {
-        case .details: return 480
-        case .topApps, .settings: return 360
+        case .details, .topApps: return 480
+        case .settings: return 360
         }
     }
 
