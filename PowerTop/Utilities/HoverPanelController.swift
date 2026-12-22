@@ -10,9 +10,10 @@ enum HoverPanelContent: Equatable {
 
 /// A non-activating side panel that follows the pointer from a hovered region.
 ///
-/// Behaviour: hovering a region opens the panel next to the popover; moving the
-/// pointer into the panel cancels the pending close; leaving both schedules a
-/// short delayed close so the gap between the two windows is not a dead zone.
+/// The panel is placed on whichever side of the source window has room, never
+/// off-screen. Its height follows the content but is clamped to the visible
+/// screen. A single state machine decides when to close: a delayed close is
+/// cancelled while the pointer is in either the source region or the panel.
 @MainActor
 final class HoverPanelController: ObservableObject {
     static let shared = HoverPanelController()
@@ -24,45 +25,71 @@ final class HoverPanelController: ObservableObject {
     private var hideWork: DispatchWorkItem?
     private var monitor: PowerMonitor?
 
+    private var pointerInSource = false
+    private var pointerInPanel = false
+    private var currentContent: HoverPanelContent?
+
     private static let panelWidth: CGFloat = 360
-    private static let panelHeight: CGFloat = 460
-    /// Long enough to cross the gap between popover and panel, short enough to feel immediate.
-    private static let hideDelay: TimeInterval = 0.35
+    private static let minPanelHeight: CGFloat = 160
+    private static let hideDelay: TimeInterval = 0.4
 
     func configure(monitor: PowerMonitor) {
         self.monitor = monitor
     }
 
+    // MARK: - Source hover
+
     func show(_ content: HoverPanelContent, nextTo source: NSWindow?) {
         cancelHide()
-        if self.content != content {
+        pointerInSource = true
+        if currentContent != content {
+            currentContent = content
             self.content = content
             rebuildPanel()
         }
-        if let source {
-            position(nextTo: source)
-        }
+        if let source { position(nextTo: source) }
         panel?.orderFront(nil)
         visible = true
     }
 
-    func scheduleHide() {
+    /// A hovered region was left. Close only if the pointer is not in the panel.
+    func sourceExited() {
+        pointerInSource = false
+        scheduleHide()
+    }
+
+    // MARK: - Panel hover
+
+    func panelEntered() {
+        cancelHide()
+        pointerInPanel = true
+    }
+
+    func panelExited() {
+        pointerInPanel = false
+        scheduleHide()
+    }
+
+    // MARK: - Close scheduling
+
+    private func scheduleHide() {
         cancelHide()
         let work = DispatchWorkItem { [weak self] in
             Task { @MainActor in
-                self?.hide()
+                guard let self, !self.pointerInSource, !self.pointerInPanel else { return }
+                self.hide()
             }
         }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.hideDelay, execute: work)
     }
 
-    func cancelHide() {
+    private func cancelHide() {
         hideWork?.cancel()
         hideWork = nil
     }
 
-    func hide() {
+    private func hide() {
         cancelHide()
         panel?.orderOut(nil)
         visible = false
@@ -73,6 +100,9 @@ final class HoverPanelController: ObservableObject {
         panel?.close()
         panel = nil
         content = nil
+        currentContent = nil
+        pointerInSource = false
+        pointerInPanel = false
     }
 
     // MARK: - Panel construction
@@ -82,8 +112,9 @@ final class HoverPanelController: ObservableObject {
         guard let content, let monitor else { return }
         let body = HoverPanelBody(content: content, controller: self, monitor: monitor)
         let hosting = NSHostingController(rootView: AnyView(body))
+        // Start with a generous height; position() fits it to the content.
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: Self.panelWidth, height: Self.panelHeight),
+            contentRect: NSRect(x: 0, y: 0, width: Self.panelWidth, height: 460),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -98,19 +129,28 @@ final class HoverPanelController: ObservableObject {
         self.panel = panel
     }
 
+    /// Pick a side with room and clamp both axes to the screen the source is on.
     private func position(nextTo source: NSWindow) {
         guard let panel else { return }
+        let screen = (source.screen ?? NSScreen.main)?.visibleFrame ?? .zero
         let gap: CGFloat = 10
-        let x = source.frame.maxX + gap
-        let y = min(source.frame.minY, screenVisibleMaxY() - Self.panelHeight - 20)
-        panel.setFrame(
-            NSRect(x: x, y: max(y, 20), width: Self.panelWidth, height: Self.panelHeight),
-            display: true
-        )
-    }
+        let width = Self.panelWidth
 
-    private func screenVisibleMaxY() -> CGFloat {
-        NSScreen.main?.visibleFrame.maxY ?? 0
+        // Content-driven height, clamped to the screen.
+        let fitting = panel.contentViewController?.view.fittingSize ?? NSSize(width: width, height: 460)
+        let height = min(max(fitting.height, Self.minPanelHeight), max(screen.height - 40, Self.minPanelHeight))
+
+        // Prefer the right side; fall back to the left when it does not fit.
+        let rightX = source.frame.maxX + gap
+        let leftX = source.frame.minX - gap - width
+        var x = rightX + width <= screen.maxX ? rightX : leftX
+        x = max(screen.minX + 8, min(x, screen.maxX - width - 8))
+
+        // Keep the panel vertically aligned with the source but fully on screen.
+        var y = source.frame.minY
+        y = max(screen.minY + 8, min(y, screen.maxY - height - 8))
+
+        panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
     }
 }
 
@@ -125,20 +165,23 @@ private struct HoverPanelBody: View {
             switch content {
             case .details:
                 DetailWindowView(monitor: monitor)
-                    .frame(width: 360)
             case .topApps:
                 TopAppsView(monitor: monitor)
-                    .frame(width: 360)
             case .settings:
                 SettingsView(monitor: monitor)
-                    .frame(width: 360)
             }
         }
-        .frame(width: 360, height: 460, alignment: .topLeading)
+        .frame(width: HoverPanelController.panelWidthForBody, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(8)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .onHover { inside in
-            if inside { controller.cancelHide() } else { controller.scheduleHide() }
+            if inside { controller.panelEntered() } else { controller.panelExited() }
         }
     }
+}
+
+extension HoverPanelController {
+    static var panelWidthForBody: CGFloat { panelWidth }
 }

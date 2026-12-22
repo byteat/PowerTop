@@ -22,7 +22,10 @@ final class ProcessPowerSampler: ObservableObject {
     func refresh(systemPowerW: Double) {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/ps")
-        task.arguments = ["-axo", "pid=,comm=,%cpu=", "-r"]
+        // `ucomm` is the executable name without a path and is not truncated to 16
+        // chars; `comm` truncates to "/Applications/Xc" and `command` is also capped
+        // by ps's output width. ucomm gives "DeepSeek Harness", "Surge", etc.
+        task.arguments = ["-axo", "pid=,ucomm=,%cpu=", "-r"]
 
         let pipe = Pipe()
         task.standardOutput = pipe
@@ -38,7 +41,7 @@ final class ProcessPowerSampler: ObservableObject {
         guard task.terminationStatus == 0,
               let text = String(data: data, encoding: .utf8) else { return }
 
-        // 按 pid 建立显示名映射；comm 列在 macOS 上只有 16 字符，会被截断。
+        // 按 pid 建立显示名映射；ucomm 已可读，NSWorkspace 再补本地化 App 名。
         var namesByPID: [Int32: String] = [:]
         for app in NSWorkspace.shared.runningApplications {
             if let localizedName = app.localizedName {
@@ -46,8 +49,8 @@ final class ProcessPowerSampler: ObservableObject {
             }
         }
 
-        // 每行形如 "  9704 /Applications/Xc  97.9"。
-        // comm 可能含空格，用正则切出 pid / comm / cpu 三段。
+        // 每行形如 "  9704 DeepSeek Harness  97.9"。
+        // 名称可含空格，用正则切出 pid / name / cpu 三段。
         let pattern = #"^\s*(\d+)\s+(.+?)\s+([\d.]+)\s*$"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
 
@@ -63,13 +66,13 @@ final class ProcessPowerSampler: ObservableObject {
             let range = NSRange(location: 0, length: (line as NSString).length)
             guard let match = regex.firstMatch(in: line, range: range),
                   let pidRange = Range(match.range(at: 1), in: line),
-                  let commRange = Range(match.range(at: 2), in: line),
+                  let nameRange = Range(match.range(at: 2), in: line),
                   let cpuRange = Range(match.range(at: 3), in: line),
                   let pid = Int32(line[pidRange]),
                   let cpu = Double(line[cpuRange]) else { continue }
 
-            let comm = String(line[commRange])
-            let name = namesByPID[pid] ?? (comm as NSString).lastPathComponent
+            let shortName = String(line[nameRange])
+            let name = namesByPID[pid] ?? shortName
             entries.append(Entry(pid: pid, name: name, cpu: cpu))
         }
 

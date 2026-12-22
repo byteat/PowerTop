@@ -57,7 +57,7 @@ struct PopoverView: View {
     }
 
     private func hoverChanged(_ inside: Bool, panel: HoverPanelContent) {
-        if inside { hoverShow(panel) } else { hoverPanel.scheduleHide() }
+        if inside { hoverShow(panel) } else { hoverPanel.sourceExited() }
     }
 
     private var unavailableBanner: some View {
@@ -389,32 +389,24 @@ struct PopoverView: View {
             .buttonStyle(.plain)
             .focusEffectDisabled()
 
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle(String(localized: "Launch at Login"), isOn: Binding(
-                    get: { monitor.launchAtLogin },
-                    set: { monitor.launchAtLogin = $0 }
-                ))
-                .toggleStyle(.checkbox)
-                .font(.system(size: 11))
-
-                if let error = monitor.launchAtLoginError {
-                    Text(error)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.red)
-                        .fixedSize(horizontal: false, vertical: true)
+            Button {
+                openSettingsWindow()
+            } label: {
+                HStack {
+                    Image(systemName: "gearshape")
+                    Text(String(localized: "Settings"))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.tertiary)
                 }
-
-                Toggle(String(localized: "Show Power in Menu Bar"), isOn: Binding(
-                    get: { monitor.showPowerInMenuBar },
-                    set: { monitor.showPowerInMenuBar = $0 }
-                ))
-                .toggleStyle(.checkbox)
-                .font(.system(size: 11))
+                .font(.system(size: 12))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
 
             HStack {
                 Spacer()
@@ -444,6 +436,10 @@ struct PopoverView: View {
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
         }
+    }
+
+    private func openSettingsWindow() {
+        HoverPanelController.shared.show(.settings, nextTo: hoverSourceWindow?())
     }
 }
 
