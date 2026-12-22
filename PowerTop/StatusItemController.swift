@@ -100,6 +100,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
             _ = monitor.currentData.menuBarPowerText
             _ = monitor.currentData.batteryPercent
             _ = monitor.currentData.effectiveIsOnAC
+            _ = monitor.currentData.connectionPhase
+            _ = monitor.currentData.isConnectingAC
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.updateStatusItem()
@@ -113,6 +115,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         var parts: [String] = []
         if monitor.showPowerInMenuBar {
             parts.append("power:\(monitor.currentData.menuBarPowerText)")
+            // Include the connection phase so plugging in always redraws the
+            // status item, even when the rounded watt number has not changed.
+            parts.append("phase:\(monitor.currentData.connectionPhase)")
         }
         if monitor.showBatteryPercentInMenuBar {
             parts.append("pct:\(monitor.currentData.batteryPercent)")

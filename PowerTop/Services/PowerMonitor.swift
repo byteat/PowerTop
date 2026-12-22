@@ -211,6 +211,9 @@ final class PowerMonitor {
     private func handlePowerSourceEvent() {
         guard let connected = readExternalConnected() else {
             updateData()
+            // Even when the IOPS snapshot cannot be read, run the coalesced
+            // refreshes instead of falling back to the 2 s timer.
+            scheduleCoalescedRefreshes()
             return
         }
 
