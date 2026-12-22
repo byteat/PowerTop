@@ -28,6 +28,12 @@ It gives you clear, real-time power information directly in the menu bar and a s
 - **Battery overview** — Quick view of battery level, health, temperature, and cycle count.
 - **Estimated battery time** — Time to empty or full in the popover and detail view; respects macOS charge limits (80/85/90/95%) and third-party apps like AlDente.
 - **Detailed information** — Auto-detected cell topology (e.g. 3S2P), series-group voltage, parallel cell currents, charging status, and lifetime stats.
+- **Battery icon with percentage** — Menu bar icon follows the system battery symbols and can show the charge percentage.
+- **Low Power Mode aware** — Follows the system Low Power Mode and turns amber while it is on.
+- **Energy in Wh** — Design, full-charge and current capacity in watt-hours next to the mAh figures.
+- **Top 5 power users** — The five processes using the most CPU, with an estimated wattage (CPU share × system power, not official per-app watts).
+- **Settings window** — Menu bar, Low Power Mode and General preferences in one place.
+- **Hover side panels** — Hover a region in the popover to open its panel to the side; the panel stays while the pointer is over it.
 
 Everything updates live and stays accurate even when you plug in or unplug your charger.
 
