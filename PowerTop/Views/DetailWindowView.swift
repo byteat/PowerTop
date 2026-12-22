@@ -217,36 +217,27 @@ struct DetailWindowView: View {
                 barTint: .secondary
             )
 
-            DetailSubheading(String(localized: "Capacity"))
-            DetailRow(
+            // Capacity and energy paired on one row: capacity first, energy
+            // after a divider, with a column header to distinguish the units.
+            CapacityEnergyHeader()
+            CapacityEnergyRow(
                 label: String(localized: "Design Capacity"),
-                value: formatCapacityMAH(data.designCapacityMAH)
+                capacity: formatCapacityMAH(data.designCapacityMAH),
+                energy: formatWh(data.designEnergyWh)
             )
-            DetailRow(
+            CapacityEnergyRow(
                 label: String(localized: "Current Full Charge"),
-                value: formatCapacityMAH(data.fullChargeCapacityMAH ?? data.rawMaxCapacityMAH)
+                capacity: formatCapacityMAH(data.fullChargeCapacityMAH ?? data.rawMaxCapacityMAH),
+                energy: formatWh(data.fullChargeEnergyWh)
+            )
+            CapacityEnergyRow(
+                label: String(localized: "Remaining Charge"),
+                capacity: formatCapacityMAH(data.remainingCapacityMAH),
+                energy: formatWh(data.currentEnergyWh)
             )
             DetailRow(
                 label: String(localized: "Calibrated Full Charge"),
                 value: formatCapacityMAH(data.nominalChargeCapacityMAH)
-            )
-            DetailRow(
-                label: String(localized: "Remaining Charge"),
-                value: formatCapacityMAH(data.remainingCapacityMAH)
-            )
-
-            DetailSubheading(String(localized: "Energy (Wh)"))
-            DetailRow(
-                label: String(localized: "Design Total"),
-                value: formatWh(data.designEnergyWh)
-            )
-            DetailRow(
-                label: String(localized: "Full Charge Total"),
-                value: formatWh(data.fullChargeEnergyWh)
-            )
-            DetailRow(
-                label: String(localized: "Current Total"),
-                value: formatWh(data.currentEnergyWh)
             )
 
             if hasChargingCareDetails {
@@ -685,6 +676,11 @@ private enum DetailLayout {
     static let labelWidth: CGFloat = 156
     static let barWidth: CGFloat = 80
     static let hSpacing: CGFloat = 10
+    // Capacity + energy paired columns fit the 320 pt compact-panel content
+    // width: 100 + 8 + 92 + 8 + 1 + 8 + 84 = 301 pt.
+    static let pairedLabelWidth: CGFloat = 100
+    static let pairedCapacityWidth: CGFloat = 92
+    static let pairedEnergyWidth: CGFloat = 84
 }
 
 private struct DetailSection<Content: View>: View {
@@ -809,6 +805,63 @@ private struct DetailRow: View {
                 .lineLimit(3)
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Column header for the paired capacity / energy rows.
+private struct CapacityEnergyHeader: View {
+    var body: some View {
+        HStack(alignment: .center, spacing: DetailLayout.hSpacing) {
+            Color.clear.frame(width: DetailLayout.pairedLabelWidth)
+            Text(String(localized: "Capacity (mAh)"))
+                .frame(width: DetailLayout.pairedCapacityWidth, alignment: .trailing)
+            Divider().frame(height: 12)
+            Text(String(localized: "Energy (Wh)"))
+                .frame(width: DetailLayout.pairedEnergyWidth, alignment: .trailing)
+        }
+        .font(.system(size: 10, weight: .semibold))
+        .foregroundStyle(.tertiary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Capacity (mAh) on the left, energy (Wh) on the right, separated by a hairline.
+/// Both columns are right-aligned with monospaced digits; energy uses a distinct
+/// tint so the two units read apart at a glance.
+private struct CapacityEnergyRow: View {
+    let label: String
+    let capacity: String
+    let energy: String
+
+    var body: some View {
+        HStack(alignment: .center, spacing: DetailLayout.hSpacing) {
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .frame(width: DetailLayout.pairedLabelWidth, alignment: .leading)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(capacity)
+                .font(.system(size: 12, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+                .frame(width: DetailLayout.pairedCapacityWidth, alignment: .trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+
+            Divider().frame(height: 12)
+
+            Text(energy)
+                .font(.system(size: 12, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: DetailLayout.pairedEnergyWidth, alignment: .trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

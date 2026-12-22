@@ -171,6 +171,7 @@
 "Low Power Mode" = "Low Power Mode";
 "Low Power Mode can only be changed in System Settings. PowerTop follows the system state and turns amber while it is on." = "Low Power Mode can only be changed in System Settings. PowerTop follows the system state and turns amber while it is on.";
 "Open Battery Settings…" = "Open Battery Settings…";
+"Capacity (mAh)" = "Capacity (mAh)";
 "Energy (Wh)" = "Energy (Wh)";
 "Design Total" = "Design Total";
 "Full Charge Total" = "Full Charge Total";

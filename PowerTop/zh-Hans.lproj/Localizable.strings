@@ -171,10 +171,11 @@
 "Low Power Mode" = "低电量模式";
 "Low Power Mode can only be changed in System Settings. PowerTop follows the system state and turns amber while it is on." = "低电量模式只能在系统设置中更改。PowerTop 会跟随系统状态，开启时界面变为琥珀色。";
 "Open Battery Settings…" = "打开电池设置…";
+"Capacity (mAh)" = "容量（mAh）";
 "Energy (Wh)" = "能量（Wh）";
-"Design Total" = "设计总容量";
-"Full Charge Total" = "满电总容量";
-"Current Total" = "当前总容量";
+"Design Total" = "设计总能量";
+"Full Charge Total" = "满电总能量";
+"Current Total" = "当前总能量";
 "Top 5 Power Users" = "耗电最高的 5 个 App";
 "Estimated from CPU share × system power. Not official per-app watts." = "由 CPU 占比 × 系统功率估算，非 Apple 官方每 App 瓦数。";
 "Sampling…" = "采样中…";
