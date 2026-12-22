@@ -30,7 +30,7 @@ final class HoverPanelController: ObservableObject {
     private var currentContent: HoverPanelContent?
 
     private static let panelWidth: CGFloat = 360
-    private static let minPanelHeight: CGFloat = 160
+    private static let panelHeight: CGFloat = 440
     private static let hideDelay: TimeInterval = 0.4
 
     func configure(monitor: PowerMonitor) {
@@ -67,7 +67,9 @@ final class HoverPanelController: ObservableObject {
 
     func panelExited() {
         pointerInPanel = false
-        scheduleHide()
+        // Only schedule a close once the panel has actually been shown; a
+        // hosting view can emit a spurious exit while it is being built.
+        if visible { scheduleHide() }
     }
 
     // MARK: - Close scheduling
@@ -136,9 +138,9 @@ final class HoverPanelController: ObservableObject {
         let gap: CGFloat = 10
         let width = Self.panelWidth
 
-        // Content-driven height, clamped to the screen.
-        let fitting = panel.contentViewController?.view.fittingSize ?? NSSize(width: width, height: 460)
-        let height = min(max(fitting.height, Self.minPanelHeight), max(screen.height - 40, Self.minPanelHeight))
+        // Fixed safe height: every panel body scrolls internally, so a long detail
+        // view can never push the panel off-screen or stretch it to 1200+ pt.
+        let height = min(Self.panelHeight, max(screen.height - 40, 200))
 
         // Prefer the right side; fall back to the left when it does not fit.
         let rightX = source.frame.maxX + gap
@@ -164,15 +166,15 @@ private struct HoverPanelBody: View {
         Group {
             switch content {
             case .details:
-                DetailWindowView(monitor: monitor)
+                ScrollView { DetailWindowView(monitor: monitor) }
             case .topApps:
-                TopAppsView(monitor: monitor)
+                ScrollView { TopAppsView(monitor: monitor) }
             case .settings:
-                SettingsView(monitor: monitor)
+                ScrollView { SettingsView(monitor: monitor) }
             }
         }
         .frame(width: HoverPanelController.panelWidthForBody, alignment: .topLeading)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(height: HoverPanelController.panelHeightForBody)
         .padding(8)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -184,4 +186,5 @@ private struct HoverPanelBody: View {
 
 extension HoverPanelController {
     static var panelWidthForBody: CGFloat { panelWidth }
+    static var panelHeightForBody: CGFloat { panelHeight }
 }
