@@ -36,7 +36,7 @@ final class HoverPanelController: ObservableObject {
     // Compact width shared by all three panels so none has empty side space.
     // Height stays content-driven (see position(nextTo:)); only width is fixed.
     fileprivate static func width(for _: HoverPanelContent) -> CGFloat {
-        360
+        368
     }
 
     // Hard ceiling; actual height is measured from the hosted content and clamped

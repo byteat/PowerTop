@@ -26,11 +26,16 @@ struct DetailWindowView: View {
                     unavailableState
                 }
             }
-            .padding(compactInPanel ? 12 : 20)
+            // Compact mode keeps 12 pt on three sides and 20 pt on the trailing
+            // side so the scroller does not crowd the right edge of the text.
+            .padding(.top, compactInPanel ? 12 : 20)
+            .padding(.leading, compactInPanel ? 12 : 20)
+            .padding(.bottom, compactInPanel ? 12 : 20)
+            .padding(.trailing, 20)
         }
         // Standalone windows keep 480; inside the compact hover panel match its
-        // 360 width so the content fills the panel without horizontal slack.
-        .frame(width: compactInPanel ? 360 : Self.preferredWidth)
+        // 368 width so the content fills the panel without horizontal slack.
+        .frame(width: compactInPanel ? 368 : Self.preferredWidth)
         // In the panel the width comes from the panel body and the height is
         // bounded there; a minHeight here would expand the panel past the screen.
         .frame(minHeight: compactInPanel ? nil : 500)
@@ -216,6 +221,12 @@ struct DetailWindowView: View {
                 barTotal: cycleCountBar?.1 ?? 100,
                 barTint: .secondary
             )
+            if let designCycles = data.designCycleCount {
+                DetailRow(
+                    label: String(localized: "design life"),
+                    value: "\(designCycles)"
+                )
+            }
 
             // Capacity and energy paired on one row: capacity first, energy
             // after a divider, with a column header to distinguish the units.
@@ -577,7 +588,7 @@ struct DetailWindowView: View {
     private var cycleCountText: String {
         guard let cycles = data.cycleCount else { return unavailableValue }
         if let designCycles = data.designCycleCount {
-            return "\(cycles) / \(designCycles) (\(String(localized: "design life")))"
+            return "\(cycles) / \(designCycles)"
         }
         return "\(cycles)"
     }
@@ -673,13 +684,13 @@ struct DetailWindowView: View {
 
 /// Shared column geometry so EN/ZH label length does not shift bars or values.
 private enum DetailLayout {
-    static let labelWidth: CGFloat = 100
+    static let labelWidth: CGFloat = 120
     static let barWidth: CGFloat = 80
     static let hSpacing: CGFloat = 10
     // Capacity + energy paired columns fill the 320 pt compact-panel width:
-    // 100 + 10 + 92 + 10 + 1 + 10 + 97 = 320 pt (right edge flush with DetailRow).
+    // 120 + 10 + 92 + 10 + 1 + 10 + 77 = 320 pt (right edge flush with DetailRow).
     static let pairedCapacityWidth: CGFloat = 92
-    static let pairedEnergyWidth: CGFloat = 97
+    static let pairedEnergyWidth: CGFloat = 77
 }
 
 private struct DetailSection<Content: View>: View {
@@ -848,7 +859,7 @@ private struct CapacityEnergyRow: View {
             Text(capacity)
                 .font(.system(size: 12, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(.primary)
+                .foregroundStyle(.secondary)
                 .frame(width: DetailLayout.pairedCapacityWidth, alignment: .trailing)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -858,7 +869,7 @@ private struct CapacityEnergyRow: View {
             Text(energy)
                 .font(.system(size: 12, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .frame(width: DetailLayout.pairedEnergyWidth, alignment: .trailing)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)

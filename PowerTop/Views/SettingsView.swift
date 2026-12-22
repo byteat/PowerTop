@@ -94,7 +94,7 @@ struct SettingsView: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: 360)
+        .frame(width: 368)
         .focusEffectDisabled()
     }
 }
