@@ -263,7 +263,19 @@ struct PopoverView: View {
 
     private var metricsSection: some View {
         VStack(spacing: 6) {
-            PowerRowView(icon: "desktopcomputer", iconColor: .primary, label: String(localized: "System Power"), value: String(format: "%.1f W", data.systemPowerW))
+            // System Power is the primary read-out: same quaternary fill and
+            // disclosure chevron as the actionable rows, so its affordance reads
+            // consistently. Colour stays monochrome (HIG color.md: one colour,
+            // one meaning) — only the fill communicates "primary row".
+            HStack(spacing: 8) {
+                PowerRowView(icon: "desktopcomputer", iconColor: .primary, label: String(localized: "System Power"), value: String(format: "%.1f W", data.systemPowerW))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
 
             if data.effectiveIsOnAC && !data.isConnectingAC {
                 PowerRowView(icon: "powerplug.fill", iconColor: .green, label: String(localized: "AC Adapter Output"), value: String(format: "%.1f W", data.effectiveACOutputW))
@@ -363,13 +375,10 @@ struct PopoverView: View {
                     wrapsValue: true
                 )
             }
-        }
-    }
 
-    // MARK: - Footer
-
-    private var footerSection: some View {
-        VStack(spacing: 6) {
+            // The Details button lives in the battery section so hovering it
+            // maps to .details (batterySection's onHover). It previously sat in
+            // footerSection, whose .settings hover won and showed the wrong panel.
             Button {
                 openDetailWindow()
             } label: {
@@ -388,7 +397,13 @@ struct PopoverView: View {
             }
             .buttonStyle(.plain)
             .focusEffectDisabled()
+        }
+    }
 
+    // MARK: - Footer
+
+    private var footerSection: some View {
+        VStack(spacing: 6) {
             Button {
                 openSettingsWindow()
             } label: {

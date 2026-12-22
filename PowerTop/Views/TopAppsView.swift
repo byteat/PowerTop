@@ -23,7 +23,7 @@ struct TopAppsView: View {
                     .font(.system(size: 14, weight: .semibold))
             }
 
-            Text(String(localized: "Estimated from CPU share × system power. Not official per-app watts."))
+            Text(String(localized: "Estimated from CPU share × system power, no GPU. macOS has no per-app GPU API without root. Not official per-app watts."))
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)

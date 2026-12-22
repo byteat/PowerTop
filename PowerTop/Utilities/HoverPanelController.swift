@@ -29,8 +29,18 @@ final class HoverPanelController: ObservableObject {
     private var pointerInPanel = false
     private var currentContent: HoverPanelContent?
 
-    private static let panelWidth: CGFloat = 360
-    private static let panelHeight: CGFloat = 440
+    // Content-dependent width: details show wide two-column rows, others are compact.
+    fileprivate static func width(for content: HoverPanelContent) -> CGFloat {
+        switch content {
+        case .details: return 480
+        case .topApps, .settings: return 360
+        }
+    }
+
+    // Hard ceiling; actual height is measured from the hosted content and clamped
+    // to the visible screen (see position(nextTo:)). No fixed panel height.
+    private static let panelMinHeight: CGFloat = 160
+    private static let screenMargin: CGFloat = 40
     private static let hideDelay: TimeInterval = 0.4
 
     func configure(monitor: PowerMonitor) {
@@ -114,9 +124,9 @@ final class HoverPanelController: ObservableObject {
         guard let content, let monitor else { return }
         let body = HoverPanelBody(content: content, controller: self, monitor: monitor)
         let hosting = NSHostingController(rootView: AnyView(body))
-        // Start with a generous height; position() fits it to the content.
+        // Start with a provisional width; position() fits width/height to content.
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: Self.panelWidth, height: 460),
+            contentRect: NSRect(x: 0, y: 0, width: Self.width(for: content), height: Self.panelMinHeight),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -136,11 +146,22 @@ final class HoverPanelController: ObservableObject {
         guard let panel else { return }
         let screen = (source.screen ?? NSScreen.main)?.visibleFrame ?? .zero
         let gap: CGFloat = 10
-        let width = Self.panelWidth
+        let upperHeight = max(screen.height - Self.screenMargin, Self.panelMinHeight)
 
-        // Fixed safe height: every panel body scrolls internally, so a long detail
-        // view can never push the panel off-screen or stretch it to 1200+ pt.
-        let height = min(Self.panelHeight, max(screen.height - 40, 200))
+        // Measure the hosted content under a bounded proposal, then clamp to the
+        // visible screen. .frame(maxHeight:) on the body keeps a long ScrollView
+        // from expanding to its full intrinsic height (the 1200pt overflow bug).
+        // Width comes from the tier (body fixes its own width to this value);
+        // fittingSize.width includes padding, so it would add a 16pt slack.
+        let width = Self.width(for: currentContent ?? .details)
+        let height: CGFloat
+        if let hosting = panel.contentViewController as? NSHostingController<AnyView> {
+            hosting.view.layoutSubtreeIfNeeded()
+            let fitting = hosting.view.fittingSize
+            height = min(max(fitting.height, Self.panelMinHeight), upperHeight)
+        } else {
+            height = upperHeight
+        }
 
         // Prefer the right side; fall back to the left when it does not fit.
         let rightX = source.frame.maxX + gap
@@ -166,15 +187,17 @@ private struct HoverPanelBody: View {
         Group {
             switch content {
             case .details:
-                ScrollView { DetailWindowView(monitor: monitor) }
+                DetailWindowView(monitor: monitor, compactInPanel: true)
             case .topApps:
-                ScrollView { TopAppsView(monitor: monitor) }
+                TopAppsView(monitor: monitor)
             case .settings:
-                ScrollView { SettingsView(monitor: monitor) }
+                SettingsView(monitor: monitor)
             }
         }
-        .frame(width: HoverPanelController.panelWidthForBody, alignment: .topLeading)
-        .frame(height: HoverPanelController.panelHeightForBody)
+        .frame(width: HoverPanelController.width(for: content), alignment: .topLeading)
+        // Bound the proposal so ScrollView scrolls instead of expanding to full
+        // content height. Position() measures this bounded size via fittingSize.
+        .frame(maxHeight: HoverPanelController.bodyMaxHeight, alignment: .topLeading)
         .padding(8)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -185,6 +208,7 @@ private struct HoverPanelBody: View {
 }
 
 extension HoverPanelController {
-    static var panelWidthForBody: CGFloat { panelWidth }
-    static var panelHeightForBody: CGFloat { panelHeight }
+    static var bodyMaxHeight: CGFloat {
+        max((NSScreen.main?.visibleFrame.height ?? 800) - screenMargin, panelMinHeight)
+    }
 }

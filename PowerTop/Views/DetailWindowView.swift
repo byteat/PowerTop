@@ -5,6 +5,11 @@ struct DetailWindowView: View {
 
     let monitor: PowerMonitor
 
+    /// When embedded in the hover panel, the panel owns the width and the
+    /// internal ScrollView owns the height; drop the standalone minHeight so it
+    /// cannot force the panel to 500+ pt. Standalone windows keep 480 × 640.
+    var compactInPanel: Bool = false
+
     private var data: PowerData { monitor.currentData }
 
     var body: some View {
@@ -24,7 +29,9 @@ struct DetailWindowView: View {
             .padding(20)
         }
         .frame(width: Self.preferredWidth)
-        .frame(minHeight: 500)
+        // In the panel the width comes from the panel body and the height is
+        // bounded there; a minHeight here would expand the panel past the screen.
+        .frame(minHeight: compactInPanel ? nil : 500)
         .background(.windowBackground)
         .tint(monitor.lowPowerModeEnabled ? .orange : Color.accentColor)
         .focusEffectDisabled()
