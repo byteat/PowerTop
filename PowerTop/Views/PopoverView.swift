@@ -91,10 +91,11 @@ struct PopoverView: View {
     // MARK: - Header
 
     private var headerSection: some View {
-        HStack {
+        HStack(spacing: PowerLayout.iconSpacing) {
             Image(systemName: data.effectiveIsOnAC ? "powerplug.fill" : "battery.50")
                 .foregroundStyle(headerIconColor)
                 .font(.title3)
+                .frame(width: PowerLayout.iconColumn, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(data.powerSourceDescription)
@@ -332,8 +333,9 @@ struct PopoverView: View {
             // Details is a display-only row placed first in this group.
             // Hovering still opens the .details panel via batterySection's
             // onHover; clicking does nothing.
-            HStack {
+            HStack(spacing: PowerLayout.iconSpacing) {
                 Image(systemName: "chart.bar.doc.horizontal")
+                    .frame(width: PowerLayout.iconColumn, alignment: .leading)
                 Text(String(localized: "Details"))
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -407,8 +409,9 @@ struct PopoverView: View {
             // Settings is a display-only row. Hovering footerSection opens the
             // .settings panel (onHover below), so the panel is the entry point;
             // its toggles and buttons stay fully operable.
-            HStack {
+            HStack(spacing: PowerLayout.iconSpacing) {
                 Image(systemName: "gearshape")
+                    .frame(width: PowerLayout.iconColumn, alignment: .leading)
                 Text(String(localized: "Settings"))
                 Spacer()
                 Image(systemName: "chevron.right")
