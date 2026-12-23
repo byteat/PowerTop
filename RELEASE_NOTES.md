@@ -2,25 +2,28 @@
 
 PowerTop · macOS 菜单栏电源与电池监控应用 / menu bar power and battery monitor
 
-## v1.4.7
+## v1.4.8
 
 ### New Features / 新增功能
 
 | # | English | 中文 |
 | --- | --- | --- |
-| 1 | Measured SF Symbol left bearing is trimmed so every row icon's painted left edge starts at one exact x, while label text stays aligned. | 按 SF Symbol 实际绘制左缘裁去内部边距，所有行图标的绘制左缘落在同一条竖线上，文字列保持对齐。 |
+| 1 | Measured SF Symbol painted midpoint is offset onto the icon column's centre line so every row icon shares one centre x, while label text stays left-aligned. | 按 SF Symbol 实际绘制中心校正偏移，所有行图标的绘制墨迹中心落在同一条竖线上，文字列保持左对齐。 |
 
 ### Fixes / 修复的 bug
 
 | # | English | 中文 |
 | --- | --- | --- |
-| 1 | Fixed floating icon left edges in the popover (System Power, AC Adapter Output, Charger Spec, Details, battery metrics, Settings) caused by centred icon frames and differing symbol bearings. | 修复弹出层各行图标左缘浮动（系统功耗、AC 适配器输出、充电器规格、详细参数、电量等、设置），原因是图标在固定槽中居中且各符号内边距不同。 |
-| 2 | Detail, settings and top-apps section icons use the same leading-aligned symbol geometry. | 详细参数、设置与耗电前五面板的分区图标统一采用左缘对齐几何。 |
+| 1 | Fixed the Capsule title rows (Details, Settings) whose icons sat left of the metric rows' centre line because of asymmetric symbol bearings. | 修复「详细参数」「设置」胶囊标题行图标偏左于指标行中心线的问题，原因是符号左右内边距不对称。 |
+| 2 | Detail, settings and top-apps section icons use the same centre-aligned symbol geometry. | 详细参数、设置与耗电前五面板的分区图标统一采用中心线对齐几何。 |
 
 ## Older versions / 旧版本
 
 | Version | English | 中文 |
 | --- | --- | --- |
+| v1.4.7 | Measured SF Symbol left bearing is trimmed so every row icon's painted left edge starts at one exact x, while label text stays aligned. | 按 SF Symbol 实际绘制左缘裁去内部边距，所有行图标的绘制左缘落在同一条竖线上，文字列保持对齐。 |
+| v1.4.7 | Fixed floating icon left edges in the popover (System Power, AC Adapter Output, Charger Spec, Details, battery metrics, Settings) caused by centred icon frames and differing symbol bearings. | 修复弹出层各行图标左缘浮动（系统功耗、AC 适配器输出、充电器规格、详细参数、电量等、设置），原因是图标在固定槽中居中且各符号内边距不同。 |
+| v1.4.7 | Detail, settings and top-apps section icons use the same leading-aligned symbol geometry. | 详细参数、设置与耗电前五面板的分区图标统一采用左缘对齐几何。 |
 | v1.4.6 | Unified icon and label alignment across the popover, detail, settings and top-apps panels; primary rows keep their capsule background without indenting content. | 弹出层、详细参数、设置与耗电前五面板统一图标与文字左缘；主行保留胶囊底色但不再缩进内容。 |
 | v1.4.6 | System Power, Details and Settings rows now align with the rows below them (icon left-aligned, label left-aligned). | 「系统功耗」「详细参数」「设置」行与下方各行图标左对齐、文字左对齐。 |
 | v1.4.6 | Detail panel section titles, subheadings and data labels share one text column; capacity and energy rows keep their right-edge alignment. | 详细参数面板分区标题、小标题与数据标签共用同一文字列；容量与能量行右缘仍对齐。 |
