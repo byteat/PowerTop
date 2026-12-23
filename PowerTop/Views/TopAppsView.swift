@@ -17,8 +17,7 @@ struct TopAppsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: PowerLayout.sectionIconSpacing) {
-                Image(systemName: "bolt.fill")
-                    .foregroundStyle(.orange)
+                LeadingAlignedSymbol(name: "bolt.fill", color: .orange)
                     .frame(width: PowerLayout.sectionIconColumn, alignment: .leading)
                 Text(String(localized: "Top 5 Power Users"))
                     .font(.system(size: 13, weight: .semibold))

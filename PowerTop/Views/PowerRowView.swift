@@ -25,9 +25,8 @@ struct PowerRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: PowerLayout.iconSpacing) {
-            Image(systemName: icon)
-                .foregroundStyle(iconColor)
-                .frame(width: Self.iconWidth)
+            LeadingAlignedSymbol(name: icon, color: iconColor)
+                .frame(width: Self.iconWidth, alignment: .leading)
                 .padding(.top, 1)
 
             if wrapsValue {

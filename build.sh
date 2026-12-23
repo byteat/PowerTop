@@ -36,6 +36,7 @@ SWIFT_FILES=(
     "$PROJECT_DIR/PowerTop/Models/PowerConnectionPhase.swift"
     "$PROJECT_DIR/PowerTop/Models/PowerData.swift"
     "$PROJECT_DIR/PowerTop/Services/PowerMonitor.swift"
+    "$PROJECT_DIR/PowerTop/Views/LeadingAlignedSymbol.swift"
     "$PROJECT_DIR/PowerTop/Views/PowerRowView.swift"
     "$PROJECT_DIR/PowerTop/Views/MenuBarLabelView.swift"
     "$PROJECT_DIR/PowerTop/Views/PopoverView.swift"
