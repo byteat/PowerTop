@@ -92,10 +92,12 @@ struct PopoverView: View {
 
     private var headerSection: some View {
         HStack(spacing: PowerLayout.iconSpacing) {
-            Image(systemName: data.effectiveIsOnAC ? "powerplug.fill" : "battery.50")
-                .foregroundStyle(headerIconColor)
-                .font(.title3)
-                .frame(width: PowerLayout.iconColumn, alignment: .leading)
+            LeadingAlignedSymbol(
+                name: data.effectiveIsOnAC ? "powerplug.fill" : "battery.50",
+                size: 19,
+                color: headerIconColor
+            )
+            .frame(width: PowerLayout.iconColumn, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(data.powerSourceDescription)
@@ -334,7 +336,7 @@ struct PopoverView: View {
             // Hovering still opens the .details panel via batterySection's
             // onHover; clicking does nothing.
             HStack(spacing: PowerLayout.iconSpacing) {
-                Image(systemName: "chart.bar.doc.horizontal")
+                LeadingAlignedSymbol(name: "chart.bar.doc.horizontal", color: .primary)
                     .frame(width: PowerLayout.iconColumn, alignment: .leading)
                 Text(String(localized: "Details"))
                 Spacer()
@@ -410,7 +412,7 @@ struct PopoverView: View {
             // .settings panel (onHover below), so the panel is the entry point;
             // its toggles and buttons stay fully operable.
             HStack(spacing: PowerLayout.iconSpacing) {
-                Image(systemName: "gearshape")
+                LeadingAlignedSymbol(name: "gearshape", color: .primary)
                     .frame(width: PowerLayout.iconColumn, alignment: .leading)
                 Text(String(localized: "Settings"))
                 Spacer()
@@ -462,9 +464,8 @@ private struct PopoverMetricBarRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: PowerLayout.iconSpacing) {
-            Image(systemName: icon)
-                .foregroundStyle(iconColor)
-                .frame(width: PowerRowView.iconWidth)
+            LeadingAlignedSymbol(name: icon, color: iconColor)
+                .frame(width: PowerRowView.iconWidth, alignment: .leading)
 
             Text(label)
                 .foregroundStyle(.secondary)
