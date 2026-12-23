@@ -34,26 +34,34 @@ struct PopoverView: View {
                 unavailableBanner
             }
             headerSection
-            Divider().padding(.horizontal, 12)
+            Divider().padding(.horizontal, PowerLayout.popoverInset)
             powerFlowDiagram
                 .padding(.vertical, 8)
-            Divider().padding(.horizontal, 12)
+            Divider().padding(.horizontal, PowerLayout.popoverInset)
             metricsSection
-                .padding(.horizontal, 14)
+                .padding(.horizontal, PowerLayout.popoverInset)
                 .padding(.vertical, 8)
                 .onHover { inside in hoverChanged(inside, panel: .topApps) }
-            Divider().padding(.horizontal, 12)
+            Divider().padding(.horizontal, PowerLayout.popoverInset)
             batterySection
-                .padding(.horizontal, 14)
+                .padding(.horizontal, PowerLayout.popoverInset)
                 .padding(.vertical, 8)
                 .onHover { inside in hoverChanged(inside, panel: .details) }
-            Divider().padding(.horizontal, 12)
+            Divider().padding(.horizontal, PowerLayout.popoverInset)
             footerSection
-                .padding(.horizontal, 14)
+                .padding(.horizontal, PowerLayout.popoverInset)
                 .padding(.vertical, 8)
                 .onHover { inside in hoverChanged(inside, panel: .settings) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Capsule background widens beyond the row without indenting its icon or
+    /// text, so primary and secondary rows share one left-alignment column.
+    private func capsuleRowBackground() -> some View {
+        Capsule()
+            .fill(.quaternary)
+            .padding(.horizontal, -PowerLayout.capsuleInset)
     }
 
     private func hoverChanged(_ inside: Bool, panel: HoverPanelContent) {
@@ -98,7 +106,7 @@ struct PopoverView: View {
 
             Spacer()
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, PowerLayout.popoverInset)
         .padding(.top, 12)
         .padding(.bottom, 8)
     }
@@ -118,7 +126,7 @@ struct PopoverView: View {
                 batteryPoweredDiagram
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, PowerLayout.popoverInset)
     }
 
     private var connectingACDiagram: some View {
@@ -273,9 +281,8 @@ struct PopoverView: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(.quaternary, in: Capsule())
+            .background { capsuleRowBackground() }
 
             if data.effectiveIsOnAC && !data.isConnectingAC {
                 PowerRowView(icon: "powerplug.fill", iconColor: .green, label: String(localized: "AC Adapter Output"), value: String(format: "%.1f W", data.effectiveACOutputW))
@@ -334,9 +341,8 @@ struct PopoverView: View {
                     .foregroundStyle(.tertiary)
             }
             .font(.system(size: 12))
-            .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(.quaternary, in: Capsule())
+            .background { capsuleRowBackground() }
 
             let levelTint: Color = data.batteryPercent <= 20
                 ? .red
@@ -410,9 +416,8 @@ struct PopoverView: View {
                     .foregroundStyle(.tertiary)
             }
             .font(.system(size: 12))
-            .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(.quaternary, in: Capsule())
+            .background { capsuleRowBackground() }
 
             HStack {
                 Spacer()
@@ -453,7 +458,7 @@ private struct PopoverMetricBarRow: View {
     var valueColor: Color = .primary
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: PowerLayout.iconSpacing) {
             Image(systemName: icon)
                 .foregroundStyle(iconColor)
                 .frame(width: PowerRowView.iconWidth)

@@ -678,12 +678,14 @@ struct DetailWindowView: View {
 
 /// Shared column geometry so EN/ZH label length does not shift bars or values.
 private enum DetailLayout {
-    static let labelWidth: CGFloat = 120
+    // Title icon sits in a leading gutter; title text, subheadings and data
+    // labels all start at sectionTextIndent so hierarchy reads as alignment.
+    static let labelWidth: CGFloat = 104
     static let barWidth: CGFloat = 80
     static let hSpacing: CGFloat = 10
     // Capacity uses a fixed right-aligned column; energy is pushed to the right
     // edge by symmetric flexible spacers around the divider, matching DetailRow.
-    static let pairedCapacityWidth: CGFloat = 121
+    static let pairedCapacityWidth: CGFloat = 110
 }
 
 private struct DetailSection<Content: View>: View {
@@ -697,8 +699,11 @@ private struct DetailSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: icon).foregroundStyle(color).font(.system(size: 12))
+            HStack(spacing: PowerLayout.sectionIconSpacing) {
+                Image(systemName: icon)
+                    .foregroundStyle(color)
+                    .font(.system(size: 12))
+                    .frame(width: PowerLayout.sectionIconColumn, alignment: .leading)
                 Text(title).font(.system(size: 13, weight: .semibold))
             }
             .padding(.bottom, 2)
@@ -706,6 +711,7 @@ private struct DetailSection<Content: View>: View {
             if compact { Divider() }
 
             content
+                .padding(.leading, PowerLayout.sectionTextIndent)
         }
         .padding(compact ? 0 : 12)
         .background {

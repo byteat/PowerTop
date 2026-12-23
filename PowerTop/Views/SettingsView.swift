@@ -9,10 +9,20 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(String(localized: "Settings"))
-                    .font(.system(size: 15, weight: .semibold))
+                HStack(spacing: PowerLayout.sectionIconSpacing) {
+                    Image(systemName: "gearshape")
+                        .foregroundStyle(.secondary)
+                        .font(.system(size: 12))
+                        .frame(width: PowerLayout.sectionIconColumn, alignment: .leading)
+                    Text(String(localized: "Settings"))
+                        .font(.system(size: 13, weight: .semibold))
+                }
 
-                GroupBox(String(localized: "Menu Bar")) {
+                SettingsGroup(
+                    title: String(localized: "Menu Bar"),
+                    icon: "switch.2",
+                    color: .secondary
+                ) {
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(String(localized: "Show Power in Menu Bar"), isOn: Binding(
                             get: { monitor.showPowerInMenuBar },
@@ -24,10 +34,13 @@ struct SettingsView: View {
                         ))
                     }
                     .font(.system(size: 12))
-                    .padding(.vertical, 4)
                 }
 
-                GroupBox(String(localized: "Power")) {
+                SettingsGroup(
+                    title: String(localized: "Power"),
+                    icon: "bolt.fill",
+                    color: .green
+                ) {
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(String(localized: "Low Power Mode"), isOn: Binding(
                             get: { monitor.lowPowerModeEnabled },
@@ -61,10 +74,13 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(Color.accentColor)
                     }
-                    .padding(.vertical, 4)
                 }
 
-                GroupBox(String(localized: "General")) {
+                SettingsGroup(
+                    title: String(localized: "General"),
+                    icon: "slider.horizontal.3",
+                    color: .secondary
+                ) {
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(String(localized: "Launch at Login"), isOn: Binding(
                             get: { monitor.launchAtLogin },
@@ -77,8 +93,6 @@ struct SettingsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .font(.system(size: 12))
-                    .padding(.vertical, 4)
                 }
 
                 HStack {
@@ -96,5 +110,31 @@ struct SettingsView: View {
         }
         .frame(width: 368)
         .focusEffectDisabled()
+    }
+}
+
+/// Section header with the same icon gutter and text indent as the detail panel.
+private struct SettingsGroup<Content: View>: View {
+    let title: String
+    let icon: String
+    let color: Color
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: PowerLayout.sectionIconSpacing) {
+                Image(systemName: icon)
+                    .foregroundStyle(color)
+                    .font(.system(size: 12))
+                    .frame(width: PowerLayout.sectionIconColumn, alignment: .leading)
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+            }
+            Divider()
+            content
+                .font(.system(size: 12))
+                .padding(.leading, PowerLayout.sectionTextIndent)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

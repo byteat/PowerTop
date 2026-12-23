@@ -1,8 +1,21 @@
 import SwiftUI
 
+/// Shared horizontal geometry for titles, icons and text across all panels.
+/// Alignment is measured from each panel's leading content edge: icons start at
+/// 0, and label text starts at `iconColumn + iconSpacing` (leading-aligned).
+enum PowerLayout {
+    static let popoverInset: CGFloat = 14
+    static let iconColumn: CGFloat = 18
+    static let iconSpacing: CGFloat = 8
+    static let capsuleInset: CGFloat = 12
+    static let sectionIconColumn: CGFloat = 14
+    static let sectionIconSpacing: CGFloat = 6
+    static var sectionTextIndent: CGFloat { sectionIconColumn + sectionIconSpacing }
+}
+
 struct PowerRowView: View {
     /// Shared with popover metric bar rows for left-edge alignment.
-    static let iconWidth: CGFloat = 18
+    static let iconWidth: CGFloat = PowerLayout.iconColumn
 
     let icon: String
     let iconColor: Color
@@ -11,7 +24,7 @@ struct PowerRowView: View {
     var wrapsValue: Bool = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: PowerLayout.iconSpacing) {
             Image(systemName: icon)
                 .foregroundStyle(iconColor)
                 .frame(width: Self.iconWidth)

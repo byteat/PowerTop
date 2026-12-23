@@ -2,38 +2,41 @@
 
 PowerTop · macOS 菜单栏电源与电池监控应用 / menu bar power and battery monitor
 
-## v1.4.5
+## v1.4.6
 
 ### New Features / 新增功能
 
 | # | English | 中文 |
 | --- | --- | --- |
-| 1 | System battery symbols by charge level, with optional percentage in the menu bar. | 菜单栏图标跟随系统分档电池样式，可显示电量百分比。 |
-| 2 | Low Power Mode state: amber tint while Low Power Mode is on. | 低电量模式联动：开启时界面呈琥珀色。 |
-| 3 | Liquid Glass on functional-layer controls for macOS 26+, with a translucent material fallback on older systems. | macOS 26+ 功能层控件使用系统液态玻璃，旧系统降级为半透明材质。 |
-| 4 | Settings panel holding menu bar, Low Power Mode and General preferences; opened by hovering the Settings row. | 设置面板集中管理菜单栏、低电量模式与通用偏好；悬停「设置」行展开。 |
-| 5 | Top 5 power users with estimated wattage (CPU share × system power, GPU excluded, not official per-app watts). | 耗电前五 App 及估算功率（CPU 占比 × 系统功率，未计入 GPU，非官方每 App 瓦数）。 |
-| 6 | Capacity (mAh) and energy (Wh) paired on one row: design, full-charge and current. | 容量（mAh）与能量（Wh）同行并排：设计、满充、当前三项。 |
-| 7 | Hover side panels sized to content, vertically aligned with the hovered row, clamped to the visible screen. | 悬停侧边面板按内容自适应尺寸，垂直跟随悬停行并避让屏幕边界。 |
-| 8 | Compact detail panel drops nested backgrounds; capacity and energy columns share one aligned grid. | 紧凑详情面板去除嵌套背景；容量与能量列统一对齐坐标系。 |
+| 1 | Unified icon and label alignment across the popover, detail, settings and top-apps panels; primary rows keep their capsule background without indenting content. | 弹出层、详细参数、设置与耗电前五面板统一图标与文字左缘；主行保留胶囊底色但不再缩进内容。 |
 
 ### Fixes / 修复的 bug
 
 | # | English | 中文 |
 | --- | --- | --- |
-| 1 | Status bar refreshes immediately on AC plug-in even when the rounded watt number is unchanged. | 插电瞬间状态栏立即刷新，整瓦数未变时也重绘。 |
-| 2 | Hover panel maps Details and Settings rows to their own panels; no click required. | 「详细参数」「设置」悬停映射各自面板，无需点击。 |
-| 3 | Hover panel height follows content and stays inside the screen; no 1200pt overflow. | 悬停面板高度随内容自适应且不出屏，消除 1200pt 溢出。 |
-| 4 | Action buttons no longer turn amber on press while Low Power Mode is on. | 低电量模式下操作按钮不再变橙。 |
-| 5 | System Power row uses the same Capsule corners, padding and alignment as the other rows; Chinese localization key fixed. | 系统功耗行圆角、内距与对齐与其他行一致；修正中文本地化 key。 |
-| 6 | Cycle / Design Life expressed in one row (`cycles / design cycles`); no duplicate row. | 「循环 / 设计寿命」单行表达（`当前 / 设计`），不再多列一行。 |
-| 7 | Single-digit watt values use an invisible leading zero for width measurement only; displayed text unchanged. | 个位瓦数仅在测宽时补不可见前导零，显示文字不变。 |
-| 8 | Device Information icon uses a blue semantic colour; scrollbar keeps 20pt from text; capacity/energy right edge aligns with other rows. | 设备信息图标改为蓝色语义色；滚动条距文字 20pt；容量/能量与其余数据右缘齐平。 |
+| 1 | System Power, Details and Settings rows now align with the rows below them (icon left-aligned, label left-aligned). | 「系统功耗」「详细参数」「设置」行与下方各行图标左对齐、文字左对齐。 |
+| 2 | Detail panel section titles, subheadings and data labels share one text column; capacity and energy rows keep their right-edge alignment. | 详细参数面板分区标题、小标题与数据标签共用同一文字列；容量与能量行右缘仍对齐。 |
 
 ## Older versions / 旧版本
 
 | Version | English | 中文 |
 | --- | --- | --- |
+| v1.4.5 | System battery symbols by charge level, with optional percentage in the menu bar. | 菜单栏图标跟随系统分档电池样式，可显示电量百分比。 |
+| v1.4.5 | Low Power Mode state: amber tint while Low Power Mode is on. | 低电量模式联动：开启时界面呈琥珀色。 |
+| v1.4.5 | Liquid Glass on functional-layer controls for macOS 26+, with a translucent material fallback on older systems. | macOS 26+ 功能层控件使用系统液态玻璃，旧系统降级为半透明材质。 |
+| v1.4.5 | Settings panel holding menu bar, Low Power Mode and General preferences; opened by hovering the Settings row. | 设置面板集中管理菜单栏、低电量模式与通用偏好；悬停「设置」行展开。 |
+| v1.4.5 | Top 5 power users with estimated wattage (CPU share × system power, GPU excluded, not official per-app watts). | 耗电前五 App 及估算功率（CPU 占比 × 系统功率，未计入 GPU，非官方每 App 瓦数）。 |
+| v1.4.5 | Capacity (mAh) and energy (Wh) paired on one row: design, full-charge and current. | 容量（mAh）与能量（Wh）同行并排：设计、满充、当前三项。 |
+| v1.4.5 | Hover side panels sized to content, vertically aligned with the hovered row, clamped to the visible screen. | 悬停侧边面板按内容自适应尺寸，垂直跟随悬停行并避让屏幕边界。 |
+| v1.4.5 | Compact detail panel drops nested backgrounds; capacity and energy columns share one aligned grid. | 紧凑详情面板去除嵌套背景；容量与能量列统一对齐坐标系。 |
+| v1.4.5 | Status bar refreshes immediately on AC plug-in even when the rounded watt number is unchanged. | 插电瞬间状态栏立即刷新，整瓦数未变时也重绘。 |
+| v1.4.5 | Hover panel maps Details and Settings rows to their own panels; no click required. | 「详细参数」「设置」悬停映射各自面板，无需点击。 |
+| v1.4.5 | Hover panel height follows content and stays inside the screen; no 1200pt overflow. | 悬停面板高度随内容自适应且不出屏，消除 1200pt 溢出。 |
+| v1.4.5 | Action buttons no longer turn amber on press while Low Power Mode is on. | 低电量模式下操作按钮不再变橙。 |
+| v1.4.5 | System Power row uses the same Capsule corners, padding and alignment as the other rows; Chinese localization key fixed. | 系统功耗行圆角、内距与对齐与其他行一致；修正中文本地化 key。 |
+| v1.4.5 | Cycle / Design Life expressed in one row (`cycles / design cycles`); no duplicate row. | 「循环 / 设计寿命」单行表达（`当前 / 设计`），不再多列一行。 |
+| v1.4.5 | Single-digit watt values use an invisible leading zero for width measurement only; displayed text unchanged. | 个位瓦数仅在测宽时补不可见前导零，显示文字不变。 |
+| v1.4.5 | Device Information icon uses a blue semantic colour; scrollbar keeps 20pt from text; capacity/energy right edge aligns with other rows. | 设备信息图标改为蓝色语义色；滚动条距文字 20pt；容量/能量与其余数据右缘齐平。 |
 | v1.4.4 | Charger spec row: adapter wattage and description stay on one line in the popover, aligned with the other metrics. | 充电器规格：弹出层里瓦数和适配器描述保持同一行，与其它指标对齐。 |
 | v1.4.3 | Menu bar fit: size the status item to the wattage label, keep the open popover anchored when the item moves, and show percent plus watts in the tooltip. Thanks to @yanrui20 for these ideas in PR #15 (this release takes only that status-item slice). | 菜单栏贴合：状态项按功率文字收紧宽度，弹出层开着时跟着按钮移动，悬停显示电量与瓦数。感谢 @yanrui20 在 PR #15 里提出的这些思路（本版只采纳了状态栏这一小块）。 |
 | v1.4.2 | Popover dismiss: clicking outside the panel closes it on macOS 15/26 as well (issue #13). | 弹出框收回：点击空白处即可关闭面板（菜单栏应用在 macOS 15/26 上系统 `.transient` 经常不生效；issue #13）。 |
