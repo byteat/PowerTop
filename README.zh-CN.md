@@ -5,7 +5,7 @@
 一个简洁轻量的菜单栏应用，实时显示你的 MacBook 正在消耗多少功率。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.5-blue" />
+  <img src="https://img.shields.io/badge/version-1.4.6-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -97,6 +97,12 @@ open build/PowerTop.app
 | <a href="screenshot/detail-window-health.png" target="_blank"><img src="screenshot/detail-window-health.png" width="400" alt="功率与电池健康"></a> | <a href="screenshot/detail-window-cells.png" target="_blank"><img src="screenshot/detail-window-cells.png" width="400" alt="电芯拓扑与均衡"></a> |
 
 ## 更新内容
+
+### v1.4.6
+
+- **标题与图标统一对齐** — 主行与指标行共用同一图标列和文字列；弹出层、详细参数、设置与耗电前五面板的分区标题、小标题和数据标签左缘一致。
+
+完整版本档案见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
 
 ### v1.4.5
 

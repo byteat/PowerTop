@@ -16,11 +16,12 @@ struct TopAppsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
+            HStack(spacing: PowerLayout.sectionIconSpacing) {
                 Image(systemName: "bolt.fill")
                     .foregroundStyle(.orange)
+                    .frame(width: PowerLayout.sectionIconColumn, alignment: .leading)
                 Text(String(localized: "Top 5 Power Users"))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
             }
 
             // Key must match Localizable.strings; the previous long key fell
@@ -29,6 +30,7 @@ struct TopAppsView: View {
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, PowerLayout.sectionTextIndent)
 
             if sampler.topApps.isEmpty {
                 Text(String(localized: "Sampling…"))
@@ -56,6 +58,7 @@ struct TopAppsView: View {
                             .frame(width: 58, alignment: .trailing)
                     }
                     .padding(.vertical, 3)
+                    .padding(.leading, PowerLayout.sectionTextIndent)
                 }
             }
 
