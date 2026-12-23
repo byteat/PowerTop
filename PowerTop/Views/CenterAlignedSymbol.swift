@@ -1,17 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// SF Symbols carry different internal left bearings (for example `bolt.fill`
-/// vs `battery.100`), so leading-aligning the image view still leaves the drawn
-/// glyph 1–5 pt apart. This view measures the painted left edge of the symbol
-/// and trims that bearing, so the ink starts flush with the icon column edge.
-struct LeadingAlignedSymbol: View {
+/// SF Symbols have asymmetric internal left/right bearings, so centring the
+/// image view in a fixed column still leaves the drawn glyph's centre off by up
+/// to 5 pt. This view measures the painted horizontal centre of each symbol
+/// and offsets it onto the exact centre of the icon column.
+struct CenterAlignedSymbol: View {
     let name: String
     var size: CGFloat = 12
     var weight: NSFont.Weight = .regular
     var color: Color = .primary
+    var columnWidth: CGFloat = PowerLayout.iconColumn
 
-    private static var bearingCache: [String: CGFloat] = [:]
+    private static var centerCache: [String: CGFloat] = [:]
     private static let cacheLock = NSLock()
 
     private var symbolImage: NSImage {
@@ -20,22 +21,22 @@ struct LeadingAlignedSymbol: View {
         return base.withSymbolConfiguration(config) ?? base
     }
 
-    private var leftBearing: CGFloat {
+    private var inkCenter: CGFloat {
         let key = "\(name)|\(size)|\(weight.rawValue)"
         Self.cacheLock.lock()
-        let cached = Self.bearingCache[key]
+        let cached = Self.centerCache[key]
         Self.cacheLock.unlock()
         if let cached { return cached }
 
-        let measured = Self.measureLeftBearing(of: symbolImage)
+        let measured = Self.measureInkCenter(of: symbolImage)
         Self.cacheLock.lock()
-        Self.bearingCache[key] = measured
+        Self.centerCache[key] = measured
         Self.cacheLock.unlock()
         return measured
     }
 
-    /// Rasterises the symbol at 3x and returns the first painted column in points.
-    private static func measureLeftBearing(of image: NSImage) -> CGFloat {
+    /// Rasterises the symbol at 3x and returns the painted horizontal midpoint in points.
+    private static func measureInkCenter(of image: NSImage) -> CGFloat {
         let scale: CGFloat = 3
         let width = max(1, Int(ceil(image.size.width * scale)))
         let height = max(1, Int(ceil(image.size.height * scale)))
@@ -60,19 +61,23 @@ struct LeadingAlignedSymbol: View {
 
         guard let data = rep.bitmapData else { return 0 }
         let rowBytes = rep.bytesPerRow
-        for x in 0..<width {
-            for y in 0..<height {
+        var minX = width
+        var maxX = -1
+        for y in 0..<height {
+            for x in 0..<width {
                 if data[y * rowBytes + x * 4 + 3] > 24 {
-                    return CGFloat(x) / scale
+                    if x < minX { minX = x }
+                    if x > maxX { maxX = x }
                 }
             }
         }
-        return 0
+        guard maxX >= minX else { return image.size.width / 2 }
+        return CGFloat(minX + maxX) / (2 * scale)
     }
 
     var body: some View {
         Image(nsImage: symbolImage)
             .foregroundStyle(color)
-            .offset(x: -leftBearing)
+            .offset(x: columnWidth / 2 - inkCenter)
     }
 }

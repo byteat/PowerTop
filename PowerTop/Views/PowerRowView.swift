@@ -25,7 +25,7 @@ struct PowerRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: PowerLayout.iconSpacing) {
-            LeadingAlignedSymbol(name: icon, color: iconColor)
+            CenterAlignedSymbol(name: icon, color: iconColor)
                 .frame(width: Self.iconWidth, alignment: .leading)
                 .padding(.top, 1)
 

@@ -10,7 +10,7 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: PowerLayout.sectionIconSpacing) {
-                    LeadingAlignedSymbol(name: "gearshape", color: .secondary)
+                    CenterAlignedSymbol(name: "gearshape", color: .secondary, columnWidth: PowerLayout.sectionIconColumn)
                         .frame(width: PowerLayout.sectionIconColumn, alignment: .leading)
                     Text(String(localized: "Settings"))
                         .font(.system(size: 13, weight: .semibold))
@@ -121,7 +121,7 @@ private struct SettingsGroup<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: PowerLayout.sectionIconSpacing) {
-                LeadingAlignedSymbol(name: icon, color: color)
+                CenterAlignedSymbol(name: icon, color: color, columnWidth: PowerLayout.sectionIconColumn)
                     .frame(width: PowerLayout.sectionIconColumn, alignment: .leading)
                 Text(title)
                     .font(.system(size: 13, weight: .semibold))
