@@ -80,21 +80,27 @@ open build/PowerTop.app
 
 ## Screenshots
 
-### Popover
+All screenshots below are rendered from the real SwiftUI views with **fictional test data only** (placeholder battery values, fake serial/chip identifiers, and made-up process names such as `ExampleStudio` and `BrowserHelper`). No real battery serial number, device identifier, personal account, or running process list is shown.
 
-| **AC Powered** | **Battery Discharging** |
-|----------------|--------------------------|
-| <a href="screenshot/popover-ac-powered.png" target="_blank"><img src="screenshot/popover-ac-powered.png" width="260" alt="AC Powered"></a> | <a href="screenshot/popover-battery-discharging.png" target="_blank"><img src="screenshot/popover-battery-discharging.png" width="260" alt="Battery Discharging"></a> |
+### Main Popover
 
-| **AC Charging** | **AC + Battery Supplement** |
-|-----------------|------------------------------|
-| <a href="screenshot/popover-ac-charging.png" target="_blank"><img src="screenshot/popover-ac-charging.png" width="260" alt="AC Charging"></a> | <a href="screenshot/popover-ac-supplement.png" target="_blank"><img src="screenshot/popover-ac-supplement.png" width="260" alt="AC + Battery Supplement"></a> |
+| **Main UI — Battery Discharging** | **Main UI — AC Charging** |
+|----------------------------------|---------------------------|
+| <a href="screenshot/popover-main-battery.png" target="_blank"><img src="screenshot/popover-main-battery.png" width="260" alt="Main popover on battery power (fictional data)"></a> | <a href="screenshot/popover-main-ac-charging.png" target="_blank"><img src="screenshot/popover-main-ac-charging.png" width="260" alt="Main popover on AC charging (fictional data)"></a> |
 
-### Detail Window
+### Hover Side Panels
 
-| **Power & Battery Health** | **Cell Data** |
-|----------------------------|---------------|
-| <a href="screenshot/detail-window-health.png" target="_blank"><img src="screenshot/detail-window-health.png" width="400" alt="Power and battery health"></a> | <a href="screenshot/detail-window-cells.png" target="_blank"><img src="screenshot/detail-window-cells.png" width="400" alt="Cell topology and balance"></a> |
+Hovering a section of the popover opens a compact Liquid Glass side panel: **System Power / Metrics** → Top 5 Power Users, **Details / Battery** → full power, health, cell and lifetime breakdown, and **Settings** → preferences.
+
+| **Details Panel — Power & Health** | **Details Panel — Cells & Lifetime** |
+|------------------------------------|--------------------------------------|
+| <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="Details hover panel: current power and battery health (fictional data)"></a> | <a href="screenshot/panel-details-cells.png" target="_blank"><img src="screenshot/panel-details-cells.png" width="340" alt="Details hover panel: cell data, lifetime stats and device info (fictional data)"></a> |
+
+| **Top 5 Power Users Panel** | **Settings Panel** |
+|----------------------------|--------------------|
+| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Top 5 power users hover panel (fictional process names)"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
+
+To regenerate these images locally with fake data only, run `scripts/render-screenshots.sh` (compiles a temporary renderer in `/tmp`, never reads live battery or process data, and cleans up after itself).
 
 ## What's New
 

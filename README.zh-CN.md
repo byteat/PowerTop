@@ -80,21 +80,27 @@ open build/PowerTop.app
 
 ## 截图展示
 
-### 弹出窗口
+以下截图均由真实 SwiftUI 界面渲染，**全部使用虚构测试数据**（示例电池数值、`DEMO-BAT-000001` 假序列号、假芯片名，以及 `ExampleStudio`、`BrowserHelper` 等虚构进程名），不包含真实电池序列号、设备标识、个人账号或本机运行进程列表。
 
-| **AC 供电** | **电池放电** |
-|-------------|---------------|
-| <a href="screenshot/popover-ac-powered.png" target="_blank"><img src="screenshot/popover-ac-powered.png" width="260" alt="AC 供电"></a> | <a href="screenshot/popover-battery-discharging.png" target="_blank"><img src="screenshot/popover-battery-discharging.png" width="260" alt="电池放电"></a> |
+### 主弹出界面
 
-| **AC 充电中** | **AC + 电池补充供电** |
-|---------------|------------------------|
-| <a href="screenshot/popover-ac-charging.png" target="_blank"><img src="screenshot/popover-ac-charging.png" width="260" alt="AC 充电中"></a> | <a href="screenshot/popover-ac-supplement.png" target="_blank"><img src="screenshot/popover-ac-supplement.png" width="260" alt="AC + 电池补充供电"></a> |
+| **主界面 — 电池放电** | **主界面 — AC 充电** |
+|----------------------|---------------------|
+| <a href="screenshot/popover-main-battery.png" target="_blank"><img src="screenshot/popover-main-battery.png" width="260" alt="主弹出界面（电池放电，虚构数据）"></a> | <a href="screenshot/popover-main-ac-charging.png" target="_blank"><img src="screenshot/popover-main-ac-charging.png" width="260" alt="主弹出界面（AC 充电，虚构数据）"></a> |
 
-### 详细参数窗口
+### 各悬停侧框
 
-| **功率与电池健康** | **电芯数据** |
-|---------------------|---------------|
-| <a href="screenshot/detail-window-health.png" target="_blank"><img src="screenshot/detail-window-health.png" width="400" alt="功率与电池健康"></a> | <a href="screenshot/detail-window-cells.png" target="_blank"><img src="screenshot/detail-window-cells.png" width="400" alt="电芯拓扑与均衡"></a> |
+悬停弹出界面的对应区块会展开液态玻璃侧框：悬停系统功耗区 → Top 5 高耗电进程；悬停详细参数区 → 完整功率、电池健康、电芯与寿命明细；悬停设置区 → 偏好设置面板。
+
+| **详细参数侧框 — 功率与健康** | **详细参数侧框 — 电芯与寿命** |
+|------------------------------|------------------------------|
+| <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="详细参数侧框：当前功率与电池健康（虚构数据）"></a> | <a href="screenshot/panel-details-cells.png" target="_blank"><img src="screenshot/panel-details-cells.png" width="340" alt="详细参数侧框：电芯数据、寿命统计与设备信息（虚构数据）"></a> |
+
+| **Top 5 高耗电进程侧框** | **设置侧框** |
+|-------------------------|--------------|
+| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Top 5 高耗电进程侧框（虚构进程名）"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="设置侧框"></a> |
+
+本地可用 `scripts/render-screenshots.sh` 复现：在 `/tmp` 临时目录编译专用渲染器，只使用虚构数据、不读取真实电池或进程信息，结束后自动清理临时文件。
 
 ## 更新内容
 

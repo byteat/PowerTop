@@ -14,6 +14,13 @@ struct AppPowerSample: Identifiable {
 final class ProcessPowerSampler: ObservableObject {
     @Published private(set) var topApps: [AppPowerSample] = []
 
+    /// Preview / screenshot hook: injects caller-supplied sample values without
+    /// spawning `ps`, so previews and fake-data screenshots never read or show
+    /// the machine's real running processes. Never called by app runtime code.
+    func setSamplesForPreview(_ samples: [AppPowerSample]) {
+        topApps = samples
+    }
+
     /// 用 `ps` 取进程列表，按 CPU 降序（-r）取前 5。
     ///
     /// 注意：estimatedWatts = 系统功率 × (该进程 CPU / 所有进程 CPU 总和)。
