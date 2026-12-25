@@ -10,17 +10,17 @@ import QuartzCore
 /// ever read into a view. Run via `scripts/render-screenshots.sh`.
 
 private let fakeTopApps: [AppPowerSample] = [
-    AppPowerSample(pid: 101, name: "ExampleStudio", cpuPercent: 42.0, estimatedWatts: 0.20),
-    AppPowerSample(pid: 102, name: "BrowserHelper", cpuPercent: 28.0, estimatedWatts: 0.11),
-    AppPowerSample(pid: 103, name: "MusicPlayer", cpuPercent: 14.0, estimatedWatts: 0.08),
-    AppPowerSample(pid: 104, name: "DesignTool", cpuPercent: 9.0, estimatedWatts: 0.06),
-    AppPowerSample(pid: 105, name: "MailSync", cpuPercent: 5.0, estimatedWatts: 0.05),
+    AppPowerSample(pid: 101, name: "ExampleStudio Render Helper (Demo)", cpuPercent: 42.0, estimatedWatts: 0.62),
+    AppPowerSample(pid: 102, name: "BrowserHelper", cpuPercent: 28.0, estimatedWatts: 0.28),
+    AppPowerSample(pid: 103, name: "MusicPlayer", cpuPercent: 14.0, estimatedWatts: 0.21),
+    AppPowerSample(pid: 104, name: "DesignTool", cpuPercent: 9.0, estimatedWatts: 0.14),
+    AppPowerSample(pid: 105, name: "MailSync", cpuPercent: 5.0, estimatedWatts: 0.09),
 ]
 
 /// Synthetic hardware telemetry for screenshots only (never read from IOReport here).
 private let fakeHardwareIdle = HardwarePowerReading(
-    source: .clpc, cpuW: 1.00, gpuW: 0.30, aneW: 0.00, dramW: 0.45, dcsW: 0.25,
-    packageW: 2.00, efficiencyW: nil, performanceW: nil,
+    source: .clpc, cpuW: 2.90, gpuW: 2.10, aneW: 0.00, dramW: 1.30, dcsW: 1.50,
+    packageW: 9.06, efficiencyW: nil, performanceW: nil,
     sampledAt: Date(timeIntervalSince1970: 1_800_000_000)
 )
 private func makeFakeData(
@@ -107,7 +107,7 @@ private func makeMonitor(data: PowerData, showPowerInMenuBar: Bool = true, hardw
     monitor.processSampler.setSamplesForPreview(
         fakeTopApps,
         measured: true,
-        totalWatts: 0.50,
+        totalWatts: 1.34,
         readableCount: 612,
         deniedCount: 284
     )
@@ -285,11 +285,11 @@ struct ScreenshotRendererMain {
         try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
 
         let onBattery = makeFakeData(
-            systemPowerW: 4.0, batteryPowerW: 4.0, acInputW: 0,
+            systemPowerW: 10.7, batteryPowerW: 10.7, acInputW: 0,
             isOnAC: false, isCharging: false, batteryPercent: 68
         )
         let onAC = makeFakeData(
-            systemPowerW: 24.6, batteryPowerW: -38.2, acInputW: 62.8,
+            systemPowerW: 10.7, batteryPowerW: -39.3, acInputW: 50.0,
             isOnAC: true, isCharging: true, batteryPercent: 76
         )
         let richMonitor = makeMonitor(data: onAC, hardware: fakeHardwareIdle)
@@ -322,7 +322,7 @@ struct ScreenshotRendererMain {
 
         ok = renderPNG(
             name: "panel-top-processes.png", outputDir: outputDir,
-            windowSize: NSSize(width: 416, height: 781)
+            windowSize: NSSize(width: 416, height: 627)
         ) { hoverPanelCard(TopAppsView(monitor: richMonitor)) } && ok
 
         ok = renderPNG(

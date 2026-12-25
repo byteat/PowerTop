@@ -2,25 +2,27 @@ import SwiftUI
 
 /// Hover panel opened from the Whole-Machine Load row.
 ///
-/// Hierarchy: the parent row is Whole-Machine Load (battery-side telemetry,
-/// blue). Hardware Power (green), Software Power (indigo) and Difference Power
-/// (purple) are its subordinate breakdown, indented under a connector line.
+/// Restrained list layout (no filled colour blocks): the parent row is
+/// Whole-Machine Load (blue icon / label / larger value); Hardware Power
+/// (green), Software Power (indigo) and Difference Power (purple) are indented
+/// one level as its subordinate items, each with one short 10 pt note. The
+/// hardware rails follow as a compact secondary list. Full definitions and
+/// limits sit in the small tertiary footnote block at the bottom.
 ///
 /// Hardware: IOReport energy counters (AppleCLPC on macOS 27+, Energy Model
-/// otherwise) — measured watts per rail and the SoC package total. With the
-/// experimental root mode on, the hardware figures come from `powermetrics`
-/// (root measured, experimental) instead; DRAM/DCS are not in that output and
-/// stay available from the rootless telemetry as a footnote.
+/// otherwise) — measured watts per rail. With the experimental root mode on,
+/// the hardware figures come from `powermetrics` (root measured, experimental);
+/// powermetrics has no DRAM/DCS power and no per-cluster E/P watts on this Mac,
+/// so DRAM/DCS stay available from rootless telemetry in the footnote.
 ///
 /// Software: kernel per-process energy counters (`ri_energy_nj`), measured for
 /// the current user's processes only; system and other users' processes need
 /// root and are excluded. When those counters are unavailable the list falls
-/// back to the old estimate (CPU share × whole-machine load) and says so.
-/// Neither mode is official per-app wattage from Apple, and the measured
-/// figure covers CPU energy only (no GPU attribution). The root mode adds a
-/// separate `powermetrics tasks` list whose Energy Impact covers CPU, GPU time
-/// and wakeups; it is a composite score, not watts, and the watt column shown
-/// there is an estimate by share of SoC combined power.
+/// back to the estimate (CPU share × whole-machine load) and labels it so.
+/// Measured software watts cover CPU energy only (no GPU attribution). The root
+/// mode adds a separate `powermetrics tasks` Energy Impact list; Energy Impact
+/// is a composite score (CPU, GPU time, wakeups) — not watts — and its watt
+/// column is an estimate by share of SoC combined power.
 struct TopAppsView: View {
     let monitor: PowerMonitor
     @ObservedObject private var sampler: ProcessPowerSampler
@@ -30,31 +32,31 @@ struct TopAppsView: View {
         self.sampler = monitor.processSampler
     }
 
+    private var hardware: HardwarePowerReading? {
+        monitor.effectiveHardwarePower
+    }
+
+    private var software: SoftwarePowerReading? {
+        sampler.softwarePower
+    }
+
+    private var differencePowerW: Double? {
+        PowerAttribution.differenceW(hardwareW: hardware?.totalW, software: software)
+    }
+
+    private var isSoftwareEstimated: Bool {
+        guard let software else { return false }
+        return software.source != .measured || software.watts == nil
+    }
+
     private var hasRootTasks: Bool {
         if let root = monitor.rootReading, monitor.rootReadingFresh, !root.tasks.isEmpty { return true }
         return false
     }
 
-    private var hardware: HardwarePowerReading? {
-        monitor.effectiveHardwarePower
-    }
-
-    private var differencePowerW: Double? {
-        PowerAttribution.differenceW(hardwareW: hardware?.totalW, software: sampler.softwarePower)
-    }
-
     var body: some View {
-        Group {
-            if hasRootTasks {
-                // Root mode adds the Energy Impact list, so the panel can be
-                // taller than the screen: let it scroll inside the panel's
-                // screen-bounded height. Rootless panels keep sizing to fit.
-                ScrollView { panelContent }
-            } else {
-                panelContent
-            }
-        }
-        .focusEffectDisabled()
+        panelContent
+            .focusEffectDisabled()
     }
 
     private var panelContent: some View {
@@ -72,93 +74,128 @@ struct TopAppsView: View {
 
     // MARK: - Whole-Machine Load and its breakdown
 
-    @ViewBuilder
     private var loadSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Parent: whole-machine load, battery-side telemetry (blue).
-            PowerRowView(
-                icon: "desktopcomputer",
-                iconColor: PowerAccent.system.tint,
-                label: String(localized: "Whole-Machine Load"),
-                value: String(format: "%.1f W", monitor.currentData.systemPowerW),
-                note: String(localized: "Battery-side telemetry of the whole machine. The gap to Hardware Power is a measurement-point difference: display, storage, peripherals and board/power-conversion losses sit outside the SoC package."),
-                emphasized: true,
-                accent: .system,
-                noteLineLimit: nil
-            )
-            .padding(.vertical, 7)
-            .padding(.horizontal, 10)
-            .background(Capsule().fill(PowerAccent.system.fill))
+        VStack(alignment: .leading, spacing: 0) {
+            parentRow
 
-            // Subordinate breakdown: indented one level with a thin vertical
-            // connector, so the three rows read as parts of the load above.
-            VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "Composition"))
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, 2)
-
+            VStack(alignment: .leading, spacing: 9) {
                 if let hardware, let total = hardware.totalW {
-                    childCapsule(
-                        icon: "cpu",
-                        accent: .hardware,
-                        label: String(localized: "Hardware Power"),
-                        value: String(format: "%.1f W", total),
-                        note: hardwareNote(hardware)
-                    )
-                    hardwareDetails(hardware)
+                    VStack(alignment: .leading, spacing: 5) {
+                        childRow(
+                            icon: "cpu",
+                            accent: .hardware,
+                            label: String(localized: "Hardware Power"),
+                            value: String(format: "%.1f W", total),
+                            note: hardwareNote(hardware)
+                        )
+                        hardwareDetails(hardware)
+                    }
                 }
-
-                softwareChild
-
+                if let software {
+                    softwareChild(software)
+                }
                 if let difference = differencePowerW {
-                    childCapsule(
+                    childRow(
                         icon: "plus.forwardslash.minus",
                         accent: .difference,
                         label: String(localized: "Difference Power"),
                         value: String(format: "%.1f W", difference),
-                        note: String(localized: "Hardware Power − Software Power: hardware power not attributed to the current user's processes — kernel and system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences.")
+                        note: String(localized: "Hardware − Software · part not attributed to the current user's processes")
                     )
                 }
             }
             .padding(.leading, 16)
-            .overlay(alignment: .topLeading) {
-                Capsule()
-                    .fill(Color.secondary.opacity(0.30))
-                    .frame(width: 1.5)
-            }
+            .padding(.top, 8)
+
+            footnotes
+                .padding(.top, 11)
         }
     }
 
-    private func childCapsule(icon: String, accent: PowerAccent, label: String, value: String, note: String) -> some View {
-        PowerRowView(
-            icon: icon,
-            iconColor: accent.tint,
-            label: label,
-            value: value,
-            note: note,
-            emphasized: true,
-            accent: accent,
-            noteLineLimit: nil
-        )
-        .padding(.vertical, 7)
-        .padding(.horizontal, 10)
-        .background(Capsule().fill(accent.fill))
+    /// Parent row: whole-machine load, battery-side telemetry. Blue icon,
+    /// 13 pt semibold label and a 15 pt bold rounded value; compact height.
+    private var parentRow: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                CenterAlignedSymbol(
+                    name: "desktopcomputer",
+                    size: 13,
+                    weight: .medium,
+                    color: PowerAccent.system.tint,
+                    columnWidth: 16
+                )
+                .frame(width: 16, alignment: .leading)
+                Text(String(localized: "Whole-Machine Load"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(PowerAccent.system.tint)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Text(String(format: "%.1f W", monitor.currentData.systemPowerW))
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(PowerAccent.system.tint)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
+            }
+            Text(String(localized: "Battery-side telemetry · whole-machine draw"))
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 24)
+        }
+    }
+
+    /// One subordinate item: 12 pt accent icon, 12 pt medium accent label,
+    /// 13 pt semibold rounded accent value right-aligned to the panel edge and
+    /// one short 10 pt secondary note (at most two lines).
+    private func childRow(icon: String, accent: PowerAccent, label: String, value: String, note: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                CenterAlignedSymbol(
+                    name: icon,
+                    size: 12,
+                    weight: .medium,
+                    color: accent.tint,
+                    columnWidth: 12
+                )
+                .frame(width: 12, alignment: .leading)
+                Text(label)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(accent.tint)
+                    .lineLimit(1)
+                Spacer(minLength: 6)
+                Text(value)
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(accent.tint)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
+            }
+            Text(note)
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 18)
+        }
     }
 
     private func hardwareNote(_ hardware: HardwarePowerReading) -> String {
         switch hardware.source {
         case .clpc:
-            return String(localized: "Measured · AppleCLPC energy counters (IOReport, rootless): SoC package CPU / GPU / ANE / DRAM / DCS.")
+            return String(localized: "AppleCLPC measured (IOReport, rootless) · SoC package")
         case .energyModel:
-            return String(localized: "Measured · IOReport Energy Model (older macOS fallback): SoC package CPU / GPU / ANE / DRAM / DCS.")
+            return String(localized: "IOReport Energy Model measured · SoC package (older macOS)")
         case .powermetricsRoot:
-            return String(localized: "root measured · powermetrics (experimental; CPU/GPU/ANE, no DRAM/DCS)")
+            return String(localized: "root measured · powermetrics (experimental)")
         }
     }
 
     @ViewBuilder
     private func hardwareDetails(_ hardware: HardwarePowerReading) -> some View {
+        // Compact secondary list aligned with the child label text (18 pt from
+        // the child's left edge); values share the child's right edge.
         VStack(alignment: .leading, spacing: 0) {
             if let cpu = hardware.cpuW {
                 railRow("CPU", cpu)
@@ -174,60 +211,15 @@ struct TopAppsView: View {
             if let dram = hardware.dramW { railRow("DRAM", dram) }
             if let dcs = hardware.dcsW { railRow(String(localized: "DCS (memory controller)"), dcs) }
         }
-        .padding(.leading, 52)
-        .padding(.trailing, 10)
+        .padding(.leading, 18)
 
         if hardware.source == .powermetricsRoot, let root = monitor.rootReading, monitor.rootReadingFresh {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(root.clusters) { cluster in
-                    infoRow(clusterTitle(cluster), clusterValue(cluster))
-                }
-                Text(String(localized: "powermetrics does not report DRAM / DCS power or per-cluster E/P watts on this Mac."))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let rootless = monitor.hardwarePower, rootless.source != .powermetricsRoot {
-                    let parts = rootlessDramParts(rootless)
-                    if !parts.isEmpty {
-                        Text(String(format: String(localized: "Rootless telemetry: %@."), parts.joined(separator: " · ")))
-                            .font(.system(size: 10))
-                            .foregroundStyle(.tertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    infoRow(cluster.name, clusterValue(cluster))
                 }
             }
-            .padding(.leading, 52)
-            .padding(.trailing, 8)
-        }
-    }
-
-    private func rootlessDramParts(_ reading: HardwarePowerReading) -> [String] {
-        var parts: [String] = []
-        if let dram = reading.dramW { parts.append(String(format: "DRAM %.1f W", dram)) }
-        if let dcs = reading.dcsW { parts.append(String(format: "DCS %.1f W", dcs)) }
-        return parts
-    }
-
-    @ViewBuilder
-    private var softwareChild: some View {
-        if let reading = sampler.softwarePower {
-            if reading.source == .measured, let watts = reading.watts {
-                childCapsule(
-                    icon: "square.stack.3d.up.fill",
-                    accent: .software,
-                    label: String(localized: "Software Power"),
-                    value: String(format: "%.1f W", watts),
-                    note: String(localized: "Measured · kernel per-process energy counters: CPU energy of the current user's processes only; GPU is not attributed per process, and system / other users' processes need root and are excluded.")
-                )
-            } else {
-                childCapsule(
-                    icon: "square.stack.3d.up.fill",
-                    accent: .software,
-                    label: String(localized: "Software Power"),
-                    value: String(localized: "Estimated"),
-                    note: String(localized: "Measured counters unavailable — estimated from CPU share × whole-machine load. Not official per-app watts.")
-                )
-            }
+            .padding(.leading, 18)
         }
     }
 
@@ -239,10 +231,11 @@ struct TopAppsView: View {
                 .lineLimit(1)
             Spacer(minLength: 6)
             Text(String(format: "%.1f W", watts))
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .font(.system(size: 11))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .frame(minWidth: 58, alignment: .trailing)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
         }
         .padding(.vertical, 2)
     }
@@ -253,23 +246,15 @@ struct TopAppsView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.9)
             Spacer(minLength: 6)
             Text(value)
                 .font(.system(size: 11))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
         }
         .padding(.vertical, 2)
-    }
-
-    private func clusterTitle(_ cluster: RootClusterInfo) -> String {
-        // Raw powermetrics cluster names (E-Cluster / P-Cluster): concise and
-        // never truncated in the indented detail rows.
-        cluster.name
     }
 
     private func clusterValue(_ cluster: RootClusterInfo) -> String {
@@ -279,16 +264,82 @@ struct TopAppsView: View {
         return parts.isEmpty ? "—" : parts.joined(separator: " · ")
     }
 
+    private func softwareChild(_ reading: SoftwarePowerReading) -> some View {
+        if reading.source == .measured, let watts = reading.watts {
+            return childRow(
+                icon: "square.stack.3d.up.fill",
+                accent: .software,
+                label: String(localized: "Software Power"),
+                value: String(format: "%.1f W", watts),
+                note: String(localized: "Measured in kernel · current-user CPU energy only, no GPU")
+            )
+        }
+        return childRow(
+            icon: "square.stack.3d.up.fill",
+            accent: .software,
+            label: String(localized: "Software Power"),
+            value: String(localized: "Estimated"),
+            note: String(localized: "Estimated · CPU share × whole-machine load")
+        )
+    }
+
+    // MARK: - Footnotes (full definitions and limits, compact tertiary text)
+
+    private var footnotes: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Rectangle()
+                .fill(Color.primary.opacity(0.08))
+                .frame(height: 1)
+            VStack(alignment: .leading, spacing: 3) {
+                footnote(String(localized: "Difference Power = Hardware Power − Software Power: kernel/system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences."))
+                footnote(String(localized: "Whole-Machine Load − Hardware Power = measurement-point difference: display, storage, peripherals and board/power-conversion losses outside the SoC package."))
+                if isSoftwareEstimated {
+                    footnote(String(localized: "Software Power is estimated from CPU share × whole-machine load because the kernel counters are unavailable; not official per-app watts."))
+                }
+                if monitor.rootReadingFresh {
+                    footnote(rootFootnote)
+                }
+            }
+        }
+    }
+
+    private func footnote(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 10))
+            .foregroundStyle(.tertiary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var rootFootnote: String {
+        var text = String(localized: "Root mode: powermetrics reports no DRAM/DCS watts or per-cluster E/P watts; Energy Impact is a composite score, not watts, and its watt column is an estimate by share of combined power covering every process root can see.")
+        if let rootless = monitor.hardwarePower, rootless.source != .powermetricsRoot {
+            let parts = rootlessDramParts(rootless)
+            if !parts.isEmpty {
+                text += " " + String(format: String(localized: "Rootless telemetry: %@."), parts.joined(separator: " · "))
+            }
+        }
+        return text
+    }
+
+    private func rootlessDramParts(_ reading: HardwarePowerReading) -> [String] {
+        var parts: [String] = []
+        if let dram = reading.dramW { parts.append(String(format: "DRAM %.1f W", dram)) }
+        if let dcs = reading.dcsW { parts.append(String(format: "DCS %.1f W", dcs)) }
+        return parts
+    }
+
     // MARK: - Root Energy Impact (experimental)
 
     @ViewBuilder
     private func rootTasksSection(_ root: RootPowermetricsReading) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             sectionHeader(icon: "lock.open.fill", color: .orange, title: String(localized: "Root Energy Impact Top 5 (experimental)"))
 
-            Text(rootTasksNote)
+            Text(String(localized: "root measured (experimental) · Energy Impact score (CPU, GPU time, wakeups — not watts) · ≈ W estimated by share"))
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
+                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, PowerLayout.sectionTextIndent)
 
@@ -317,14 +368,6 @@ struct TopAppsView: View {
         }
     }
 
-    private var rootTasksNote: String {
-        var text = String(localized: "root measured (powermetrics tasks, experimental): EI = Energy Impact, a composite score covering CPU, GPU time and wakeups — not watts. The watt figure is an estimate: each task's share of Energy Impact × SoC combined power, covering every process root can see.")
-        if let reading = sampler.softwarePower, reading.source == .measured, let watts = reading.watts {
-            text += " " + String(format: String(localized: "Current-user CPU energy measured by kernel counters: %.1f W."), watts)
-        }
-        return text
-    }
-
     private func taskHelp(_ task: RootTaskSample) -> String {
         var parts = [String(format: "Energy Impact %.1f", task.energyImpact)]
         if let cpu = task.cpuMsPerS { parts.append(String(format: "CPU %.1f ms/s", cpu)) }
@@ -336,12 +379,13 @@ struct TopAppsView: View {
 
     @ViewBuilder
     private var softwareTopSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             sectionHeader(icon: "bolt.fill", color: PowerAccent.software.tint, title: String(localized: "Software Power Top 5"))
 
             Text(softwareTopNote)
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
+                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, PowerLayout.sectionTextIndent)
 
@@ -352,42 +396,38 @@ struct TopAppsView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 20)
             } else {
-                ForEach(sampler.topApps) { app in
-                    HStack(spacing: 8) {
-                        Text(app.name)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        Spacer(minLength: 6)
-                        Text(String(format: "%.0f%%", app.cpuPercent))
-                            .font(.system(size: 11))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(width: 38, alignment: .trailing)
-                        Text(String(format: "%.1f W", app.estimatedWatts))
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(PowerAccent.software.tint)
-                            .frame(width: 58, alignment: .trailing)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(sampler.topApps) { app in
+                        HStack(spacing: 8) {
+                            Text(app.name)
+                                .font(.system(size: 12))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                            Spacer(minLength: 6)
+                            Text(String(format: "%.0f%%", app.cpuPercent))
+                                .font(.system(size: 11))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .frame(width: 38, alignment: .trailing)
+                            Text(String(format: "%.1f W", app.estimatedWatts))
+                                .font(.system(size: 12, weight: .medium, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(PowerAccent.software.tint)
+                                .frame(width: 58, alignment: .trailing)
+                        }
+                        .padding(.vertical, 3)
                     }
-                    .padding(.vertical, 3)
-                    .padding(.leading, PowerLayout.sectionTextIndent)
                 }
+                .padding(.leading, PowerLayout.sectionTextIndent)
             }
         }
     }
 
     private var softwareTopNote: String {
-        if let reading = sampler.softwarePower, reading.source == .measured {
-            if let watts = reading.watts {
-                return String(
-                    format: String(localized: "Measured · kernel per-process CPU energy (current-user processes only; no GPU) — total %.1f W."),
-                    watts
-                )
-            }
-            return String(localized: "Measured · kernel per-process CPU energy (current-user processes only; no GPU).")
+        if let reading = software, reading.source == .measured, let watts = reading.watts {
+            return String(format: String(localized: "Measured · kernel per-process CPU energy · total %.1f W"), watts)
         }
-        return String(localized: "Estimated · CPU share × whole-machine load (not official per-app watts).")
+        return String(localized: "Estimated · CPU share × whole-machine load")
     }
 
     // MARK: - Building blocks

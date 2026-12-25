@@ -178,7 +178,6 @@
 // v1.5.2 - four-colour power rows, moved notes & experimental root mode
 "%.0f%% active" = "%.0f%% active";
 "Administrator authorization was cancelled. High-Precision mode stays off and rootless readings are unchanged." = "Administrator authorization was cancelled. High-Precision mode stays off and rootless readings are unchanged.";
-"Current-user CPU energy measured by kernel counters: %.1f W." = "Current-user CPU energy measured by kernel counters: %.1f W.";
 "Enabled · waiting for the first root sample…" = "Enabled · waiting for the first root sample…";
 "High-Precision Energy (Experimental)" = "High-Precision Energy (Experimental)";
 "High-Precision Energy (root, experimental)" = "High-Precision Energy (root, experimental)";
@@ -189,21 +188,23 @@
 "Root Energy Impact Top 5 (experimental)" = "Root Energy Impact Top 5 (experimental)";
 "The helper could not be installed or removed: %@. Rootless readings are unchanged." = "The helper could not be installed or removed: %@. Rootless readings are unchanged.";
 "When on, PowerTop installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when PowerTop quits." = "When on, PowerTop installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when PowerTop quits.";
-"powermetrics does not report DRAM / DCS power or per-cluster E/P watts on this Mac." = "powermetrics does not report DRAM / DCS power or per-cluster E/P watts on this Mac.";
-"root measured (powermetrics tasks, experimental): EI = Energy Impact, a composite score covering CPU, GPU time and wakeups — not watts. The watt figure is an estimate: each task's share of Energy Impact × SoC combined power, covering every process root can see." = "root measured (powermetrics tasks, experimental): EI = Energy Impact, a composite score covering CPU, GPU time and wakeups — not watts. The watt figure is an estimate: each task's share of Energy Impact × SoC combined power, covering every process root can see.";
-"root measured · powermetrics (experimental; CPU/GPU/ANE, no DRAM/DCS)" = "root measured · powermetrics (experimental; CPU/GPU/ANE, no DRAM/DCS)";
 
 // v1.5.3 - Whole-Machine Load hierarchy, child items and renamed copy
 "Whole-Machine Load" = "Whole-Machine Load";
 "Average Whole-Machine Load" = "Average Whole-Machine Load";
-"Composition" = "Composition";
 "Estimated" = "Estimated";
-"Battery-side telemetry of the whole machine. The gap to Hardware Power is a measurement-point difference: display, storage, peripherals and board/power-conversion losses sit outside the SoC package." = "Battery-side telemetry of the whole machine. The gap to Hardware Power is a measurement-point difference: display, storage, peripherals and board/power-conversion losses sit outside the SoC package.";
-"Measured · AppleCLPC energy counters (IOReport, rootless): SoC package CPU / GPU / ANE / DRAM / DCS." = "Measured · AppleCLPC energy counters (IOReport, rootless): SoC package CPU / GPU / ANE / DRAM / DCS.";
-"Measured · IOReport Energy Model (older macOS fallback): SoC package CPU / GPU / ANE / DRAM / DCS." = "Measured · IOReport Energy Model (older macOS fallback): SoC package CPU / GPU / ANE / DRAM / DCS.";
-"Measured · kernel per-process energy counters: CPU energy of the current user's processes only; GPU is not attributed per process, and system / other users' processes need root and are excluded." = "Measured · kernel per-process energy counters: CPU energy of the current user's processes only; GPU is not attributed per process, and system / other users' processes need root and are excluded.";
-"Measured counters unavailable — estimated from CPU share × whole-machine load. Not official per-app watts." = "Measured counters unavailable — estimated from CPU share × whole-machine load. Not official per-app watts.";
-"Hardware Power − Software Power: hardware power not attributed to the current user's processes — kernel and system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences." = "Hardware Power − Software Power: hardware power not attributed to the current user's processes — kernel and system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences.";
-"Measured · kernel per-process CPU energy (current-user processes only; no GPU) — total %.1f W." = "Measured · kernel per-process CPU energy (current-user processes only; no GPU) — total %.1f W.";
-"Measured · kernel per-process CPU energy (current-user processes only; no GPU)." = "Measured · kernel per-process CPU energy (current-user processes only; no GPU).";
-"Estimated · CPU share × whole-machine load (not official per-app watts)." = "Estimated · CPU share × whole-machine load (not official per-app watts).";
+
+// v1.5.4 - compact Whole-Machine Load hover panel (list style, short notes, footnotes)
+"Battery-side telemetry · whole-machine draw" = "Battery-side telemetry · whole-machine draw";
+"AppleCLPC measured (IOReport, rootless) · SoC package" = "AppleCLPC measured (IOReport, rootless) · SoC package";
+"IOReport Energy Model measured · SoC package (older macOS)" = "IOReport Energy Model measured · SoC package (older macOS)";
+"root measured · powermetrics (experimental)" = "root measured · powermetrics (experimental)";
+"Measured in kernel · current-user CPU energy only, no GPU" = "Measured in kernel · current-user CPU energy only, no GPU";
+"Estimated · CPU share × whole-machine load" = "Estimated · CPU share × whole-machine load";
+"Hardware − Software · part not attributed to the current user's processes" = "Hardware − Software · part not attributed to the current user's processes";
+"Difference Power = Hardware Power − Software Power: kernel/system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences." = "Difference Power = Hardware Power − Software Power: kernel/system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences.";
+"Whole-Machine Load − Hardware Power = measurement-point difference: display, storage, peripherals and board/power-conversion losses outside the SoC package." = "Whole-Machine Load − Hardware Power = measurement-point difference: display, storage, peripherals and board/power-conversion losses outside the SoC package.";
+"Software Power is estimated from CPU share × whole-machine load because the kernel counters are unavailable; not official per-app watts." = "Software Power is estimated from CPU share × whole-machine load because the kernel counters are unavailable; not official per-app watts.";
+"Root mode: powermetrics reports no DRAM/DCS watts or per-cluster E/P watts; Energy Impact is a composite score, not watts, and its watt column is an estimate by share of combined power covering every process root can see." = "Root mode: powermetrics reports no DRAM/DCS watts or per-cluster E/P watts; Energy Impact is a composite score, not watts, and its watt column is an estimate by share of combined power covering every process root can see.";
+"Measured · kernel per-process CPU energy · total %.1f W" = "Measured · kernel per-process CPU energy · total %.1f W";
+"root measured (experimental) · Energy Impact score (CPU, GPU time, wakeups — not watts) · ≈ W estimated by share" = "root measured (experimental) · Energy Impact score (CPU, GPU time, wakeups — not watts) · ≈ W estimated by share";
