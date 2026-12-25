@@ -5,7 +5,7 @@
 A clean, lightweight menu bar app that shows you exactly how much power your MacBook is using.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.4-blue" />
+  <img src="https://img.shields.io/badge/version-1.5.5-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -32,12 +32,12 @@ It gives you clear, real-time power information directly in the menu bar and a s
 - **Low Power Mode aware** — Follows the system Low Power Mode and turns amber while it is on.
 - **Capacity and energy side by side** — Design, full-charge and current capacity in mAh paired with design, full-charge and current energy in Wh on the same row.
 - **Hardware power (measured)** — Reads Apple Silicon energy counters through IOReport without root: the SoC package total plus CPU, GPU, ANE, DRAM and DCS rails. In the hover panel it is a subordinate item under the battery-side Whole-Machine Load, with a note explaining why the two figures differ.
-- **Software power (measured where readable)** — Per-process CPU energy from the kernel's per-process energy counters for the current user's processes, shown as a subordinate item under Whole-Machine Load with the top five software power users in the hover panel. System and other users' processes need root and are excluded, and GPU energy is not attributed per process. When the counters are unavailable it falls back to the CPU-share estimate and labels the list as estimated.
-- **Whole-Machine Load with a four-colour breakdown** — The popover keeps a single highlighted row, **Whole-Machine Load** (battery-side telemetry, blue, no note). Its hover panel is a restrained list with no filled colour blocks: Whole-Machine Load sits on top (blue icon, 13 pt semibold label, 15 pt bold rounded value) with one short 10 pt note; **Hardware Power** (green; compact 11 pt CPU / GPU / ANE / DRAM / DCS rails), **Software Power** (indigo; measured kernel per-process CPU energy of the current user's processes, GPU excluded, estimated fallback labelled) and **Difference Power** (purple; Hardware Power − Software Power) are indented 16 pt as subordinate items, each with 12 pt icon / label, a 13 pt semibold rounded value and a single short note. Colours are carried only by icon, label and value (adaptive in light, dark and Increase Contrast). Full definitions — what the difference includes, the measurement-point gap between Whole-Machine Load and Hardware Power, the software fallback and root-mode caveats — sit in a compact 10 pt tertiary footnote block above Software Power Top 5. Difference Power is hidden (never a fake 0 W) when software is estimated or either side is unavailable.
+- **Software power (measured where readable)** — Per-process CPU energy from the kernel's per-process energy counters for the current user's processes, shown as a subordinate item under Whole-Machine Load with its per-process list directly underneath (no separate section). System and other users' processes need root and are excluded, and GPU energy is not attributed per process. When the counters are unavailable it falls back to the CPU-share estimate and labels the list as estimated.
+- **Whole-Machine Load with a four-colour breakdown** — The popover keeps a single highlighted row, **Whole-Machine Load** (battery-side telemetry; neutral colours matching the detail view: secondary label, bold rounded primary value, neutral icon and quaternary capsule, disclosure chevron, no note). Its hover panel is a restrained list with no filled colour blocks: Whole-Machine Load sits on top (blue icon, 13 pt semibold label, 15 pt bold rounded value) with one short 10 pt note; **Hardware Power** (green; compact 11 pt CPU / GPU / ANE / DRAM / DCS rails), **Software Power** (indigo; measured kernel per-process CPU energy of the current user's processes, GPU excluded, estimated fallback labelled) and **Difference Power** (purple; Hardware Power − Software Power) are indented 16 pt as subordinate items, each with 12 pt icon / label, a 13 pt semibold rounded value and a single short note. The per-process list sits directly under the Software Power row in the same compact 11 pt secondary style as the hardware rails (2 pt rows, single-line truncated names, right-aligned percent and indigo watt columns). In the hover panel colours are carried only by icon, label and value (adaptive in light, dark and Increase Contrast). Full definitions — what the difference includes, the measurement-point gap between Whole-Machine Load and Hardware Power, the software fallback and root-mode caveats — sit in a compact 10 pt tertiary footnote block at the bottom. Difference Power is hidden (never a fake 0 W) when software is estimated or either side is unavailable.
 - **High-Precision Energy (experimental, root, off by default)** — An optional Settings toggle installs a minimal root LaunchDaemon that runs `powermetrics` every second and writes only to `/Library/Application Support/PowerTop`. It adds root-measured CPU / GPU / ANE / combined power, E/P cluster frequency and active residency, and a per-process Energy Impact Top 5 (composite score including GPU time and wakeups — not watts; the watt column is an estimate by share). Turning it off removes the daemon and its files and falls back to the rootless readings. See the section below for limits and the exact files.
 - **Liquid Glass** — Functional-layer controls use Apple's system Liquid Glass on macOS 26 and later, falling back to a translucent material on older systems.
 - **1-second refresh, instant plug/unplug** — Power readings refresh every second; plugging or unplugging the charger refreshes the display immediately and restarts the 1-second cadence.
-- **Settings panel** — Menu bar, Low Power Mode and General preferences in one place; hover the Settings row to open it.
+- **Settings panel** — Menu bar, Low Power Mode, General preferences and the experimental High-Precision Energy toggle in one place; hover the Settings row to open it. Quit lives in the popover footer (hand cursor on hover), not in Settings.
 - **Hover side panels** — Hover a region in the popover to open its panel to the side, vertically aligned with the hovered row and clamped to the visible screen; the panel stays while the pointer is over it.
 
 ### Where the numbers come from
@@ -46,7 +46,7 @@ It gives you clear, real-time power information directly in the menu bar and a s
 |--------|--------|------|
 | Whole-Machine Load (battery side) | `AppleSmartBattery` → `PowerTelemetryData` | Hardware telemetry reported by macOS |
 | Hardware Power / SoC Package + CPU, GPU, ANE, DRAM, DCS | IOReport energy counters: AppleCLPC on macOS 27+, Energy Model otherwise | Measured (cumulative energy delta ÷ elapsed time) |
-| Software Power + Top 5 | `proc_pid_rusage` per-process CPU energy counters | Measured for the current user's processes; falls back to CPU-share × whole-machine load (estimated) when unavailable |
+| Software Power + per-process list | `proc_pid_rusage` per-process CPU energy counters | Measured for the current user's processes; falls back to CPU-share × whole-machine load (estimated) when unavailable |
 | Difference Power | Hardware Power − Software Power (measured figures only) | Derived: hardware power not attributed to the current user's processes |
 | High-Precision Energy (experimental, root) | Root LaunchDaemon → `powermetrics -f plist` every second (`cpu_power`, `gpu_power`, `ane_power`, `tasks --show-process-energy`) | Root measured: CPU / GPU / ANE / combined power and E/P cluster frequency/residency; per-task Energy Impact is a composite score, not watts; watt column is an estimate by share of combined power |
 
@@ -109,7 +109,7 @@ open build/PowerTop.app
 1. Open PowerTop — the icon appears in your menu bar.
 2. Click the icon to open the popover with the power flow diagram and current readings.
 3. Turn on **Show Power in Menu Bar** at the bottom if you want the wattage always visible.
-4. Hover **Whole-Machine Load** for the parent row and its indented breakdown (Hardware Power, Software Power, Difference Power, plus Software Power Top 5); hover **Details** for the full breakdown of battery and power information; hover **Settings** for preferences.
+4. Hover **Whole-Machine Load** for the parent row and its indented breakdown (Hardware Power with rails, Software Power with its per-process list directly underneath, Difference Power and the footnote definitions); hover **Details** for the full breakdown of battery and power information; hover **Settings** for preferences (Quit stays in the popover footer).
 5. Optional experimental: hover **Settings** and turn on **High-Precision Energy (root, experimental)** to try root `powermetrics` data; turn it off again to remove the helper and fall back to rootless readings.
 
 ## Screenshots
@@ -124,7 +124,7 @@ All screenshots below are rendered from the real SwiftUI views with **fictional 
 
 ### Hover Side Panels
 
-Hovering a section of the popover opens a compact Liquid Glass side panel: **Whole-Machine Load** → the parent row with its indented children Hardware Power (with rails and telemetry source/limits), Software Power and Difference Power with concise notes, then Software Power Top 5 and (when the experimental root mode is on) the root Energy Impact Top 5; **Details / Battery** → current power (Whole-Machine Load, charging status and averages), health, cell and lifetime breakdown; and **Settings** → preferences including the experimental High-Precision Energy toggle.
+Hovering a section of the popover opens a compact Liquid Glass side panel: **Whole-Machine Load** → the parent row with its indented children Hardware Power (with rails and telemetry source), Software Power (with its per-process list directly underneath) and Difference Power, followed by the compact footnote block and (when the experimental root mode is on) the root Energy Impact Top 5; **Details / Battery** → current power (Whole-Machine Load, charging status and averages), health, cell and lifetime breakdown; and **Settings** → preferences including the experimental High-Precision Energy toggle (no Quit button there; Quit stays in the popover footer with a pointing-hand cursor).
 
 | **Details Panel — Power & Health** | **Details Panel — Cells & Lifetime** |
 |------------------------------------|--------------------------------------|
@@ -132,11 +132,20 @@ Hovering a section of the popover opens a compact Liquid Glass side panel: **Who
 
 | **Power Breakdown Panel** | **Settings Panel** |
 |----------------------------|--------------------|
-| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Whole-Machine Load with indented Hardware, Software and Difference Power breakdown plus Software Power Top 5 hover panel (fictional data)"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
+| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Whole-Machine Load hover panel: indented Hardware Power with rails, Software Power with its process list directly underneath, Difference Power and footnote definitions (fictional data)"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
 
 To regenerate these images locally with fake data only, run `scripts/render-screenshots.sh` (compiles a temporary renderer in `/tmp`, never reads live battery or process data, and cleans up after itself).
 
 ## What's New
+
+### v1.5.5
+
+- **Process list moved under Software Power** — The standalone "Software Power Top 5" section at the bottom is removed. The per-process list now sits directly under the Software Power row, in the same compact secondary style as the hardware rails: 11 pt secondary names and percent, 2 pt rows, left edge aligned with the child label text, single-line truncated names, right-aligned percent and indigo 11 pt medium rounded watt columns. Order: Whole-Machine Load → Hardware Power + rails → Software Power + process list → Difference Power → footnotes. The root Energy Impact Top 5 stays in its original position.
+- **Popover load row now neutral** — Whole-Machine Load in the main popover matches the detail view: secondary label, bold rounded primary value, neutral icon and the neutral quaternary capsule, with the disclosure chevron kept. Blue/colours remain only in the hover panel hierarchy.
+- **Settings trimmed; Quit stays in the popover** — The Quit button is removed from the Settings panel. The popover's Quit button keeps working and shows a pointing-hand cursor while hovered; the arrow is restored on exit and when the popover closes.
+- **Shorter panels** — Hover panel fitting height drops from 579 pt to 514 pt in the default rootless mode (root mode 836 pt → 771 pt); the Settings panel fits at 496 pt. Screenshots regenerated with the same fictional data; en / zh-Hans each 163 keys with no missing or unused keys.
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full version archive.
 
 ### v1.5.4
 

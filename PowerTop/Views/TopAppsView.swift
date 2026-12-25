@@ -65,7 +65,6 @@ struct TopAppsView: View {
             if let root = monitor.rootReading, monitor.rootReadingFresh, !root.tasks.isEmpty {
                 rootTasksSection(root)
             }
-            softwareTopSection
             Spacer(minLength: 0)
         }
         .padding(14)
@@ -92,7 +91,10 @@ struct TopAppsView: View {
                     }
                 }
                 if let software {
-                    softwareChild(software)
+                    VStack(alignment: .leading, spacing: 5) {
+                        softwareChild(software)
+                        softwareTopList
+                    }
                 }
                 if let difference = differencePowerW {
                     childRow(
@@ -283,6 +285,47 @@ struct TopAppsView: View {
         )
     }
 
+    /// Per-process list shown directly under the Software Power child row, in
+    /// the same compact secondary style as the hardware rails: 11 pt secondary
+    /// text, 2 pt row padding, left edge aligned with the child label text,
+    /// single-line truncated names, right-aligned percent and indigo watt
+    /// columns. No separate section header or paragraph.
+    @ViewBuilder
+    private var softwareTopList: some View {
+        if sampler.topApps.isEmpty {
+            Text(String(localized: "Sampling…"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .padding(.leading, 18)
+                .padding(.vertical, 2)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(sampler.topApps) { app in
+                    HStack(spacing: 8) {
+                        Text(app.name)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Spacer(minLength: 6)
+                        Text(String(format: "%.0f%%", app.cpuPercent))
+                            .font(.system(size: 11))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(width: 38, alignment: .trailing)
+                        Text(String(format: "%.1f W", app.estimatedWatts))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(PowerAccent.software.tint)
+                            .frame(width: 50, alignment: .trailing)
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            .padding(.leading, 18)
+        }
+    }
+
     // MARK: - Footnotes (full definitions and limits, compact tertiary text)
 
     private var footnotes: some View {
@@ -373,61 +416,6 @@ struct TopAppsView: View {
         if let cpu = task.cpuMsPerS { parts.append(String(format: "CPU %.1f ms/s", cpu)) }
         if let gpu = task.gpuMsPerS { parts.append(String(format: "GPU %.1f ms/s", gpu)) }
         return parts.joined(separator: " · ")
-    }
-
-    // MARK: - Software Power Top 5
-
-    @ViewBuilder
-    private var softwareTopSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionHeader(icon: "bolt.fill", color: PowerAccent.software.tint, title: String(localized: "Software Power Top 5"))
-
-            Text(softwareTopNote)
-                .font(.system(size: 10))
-                .foregroundStyle(.tertiary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, PowerLayout.sectionTextIndent)
-
-            if sampler.topApps.isEmpty {
-                Text(String(localized: "Sampling…"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 20)
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(sampler.topApps) { app in
-                        HStack(spacing: 8) {
-                            Text(app.name)
-                                .font(.system(size: 12))
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                            Spacer(minLength: 6)
-                            Text(String(format: "%.0f%%", app.cpuPercent))
-                                .font(.system(size: 11))
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                                .frame(width: 38, alignment: .trailing)
-                            Text(String(format: "%.1f W", app.estimatedWatts))
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(PowerAccent.software.tint)
-                                .frame(width: 58, alignment: .trailing)
-                        }
-                        .padding(.vertical, 3)
-                    }
-                }
-                .padding(.leading, PowerLayout.sectionTextIndent)
-            }
-        }
-    }
-
-    private var softwareTopNote: String {
-        if let reading = software, reading.source == .measured, let watts = reading.watts {
-            return String(format: String(localized: "Measured · kernel per-process CPU energy · total %.1f W"), watts)
-        }
-        return String(localized: "Estimated · CPU share × whole-machine load")
     }
 
     // MARK: - Building blocks

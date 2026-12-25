@@ -133,16 +133,6 @@ struct SettingsView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-
-                HStack {
-                    Spacer()
-                    Button(String(localized: "Quit")) {
-                        NSApplication.shared.terminate(nil)
-                    }
-                    .font(.system(size: 11))
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                }
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)

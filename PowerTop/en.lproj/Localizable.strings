@@ -166,7 +166,6 @@
 // Hardware & software power
 "Hardware Power" = "Hardware Power";
 "Software Power" = "Software Power";
-"Software Power Top 5" = "Software Power Top 5";
 "Efficiency cores" = "Efficiency cores";
 "Performance cores" = "Performance cores";
 "DCS (memory controller)" = "DCS (memory controller)";
@@ -206,5 +205,4 @@
 "Whole-Machine Load − Hardware Power = measurement-point difference: display, storage, peripherals and board/power-conversion losses outside the SoC package." = "Whole-Machine Load − Hardware Power = measurement-point difference: display, storage, peripherals and board/power-conversion losses outside the SoC package.";
 "Software Power is estimated from CPU share × whole-machine load because the kernel counters are unavailable; not official per-app watts." = "Software Power is estimated from CPU share × whole-machine load because the kernel counters are unavailable; not official per-app watts.";
 "Root mode: powermetrics reports no DRAM/DCS watts or per-cluster E/P watts; Energy Impact is a composite score, not watts, and its watt column is an estimate by share of combined power covering every process root can see." = "Root mode: powermetrics reports no DRAM/DCS watts or per-cluster E/P watts; Energy Impact is a composite score, not watts, and its watt column is an estimate by share of combined power covering every process root can see.";
-"Measured · kernel per-process CPU energy · total %.1f W" = "Measured · kernel per-process CPU energy · total %.1f W";
 "root measured (experimental) · Energy Impact score (CPU, GPU time, wakeups — not watts) · ≈ W estimated by share" = "root measured (experimental) · Energy Impact score (CPU, GPU time, wakeups — not watts) · ≈ W estimated by share";

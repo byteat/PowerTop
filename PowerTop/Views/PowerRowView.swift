@@ -110,11 +110,23 @@ struct PowerRowView: View {
 
     private var labelColor: Color {
         if let accent { return accent.tint }
-        return emphasized ? .primary : .secondary
+        // Neutral rows (including the highlighted popover load row) match the
+        // detail view: secondary label, primary value.
+        return .secondary
     }
 
     private var valueColor: Color {
         accent?.tint ?? .primary
+    }
+
+    private var labelWeight: Font.Weight {
+        guard emphasized else { return .regular }
+        return accent == nil ? .medium : .semibold
+    }
+
+    private var valueFont: Font {
+        guard emphasized else { return .system(size: 12, weight: .medium) }
+        return .system(size: 13, weight: accent == nil ? .bold : .semibold, design: .rounded)
     }
 
     var body: some View {
@@ -145,7 +157,7 @@ struct PowerRowView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(label)
                         .foregroundStyle(labelColor)
-                        .fontWeight(emphasized ? .semibold : .regular)
+                        .fontWeight(labelWeight)
                         .lineLimit(2)
                         .minimumScaleFactor(0.85)
                         .fixedSize(horizontal: false, vertical: true)
@@ -160,9 +172,7 @@ struct PowerRowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(value)
-                    .font(emphasized
-                        ? .system(size: 13, weight: .semibold, design: .rounded)
-                        : .system(size: 12, weight: .medium))
+                    .font(valueFont)
                     .monospacedDigit()
                     .foregroundStyle(valueColor)
                     .multilineTextAlignment(.trailing)

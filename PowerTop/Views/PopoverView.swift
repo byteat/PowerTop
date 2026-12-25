@@ -25,6 +25,11 @@ struct PopoverView: View {
                     NSApp.keyWindow?.makeFirstResponder(nil)
                 }
             }
+            .onDisappear {
+                // If the popover closes while the pointer is over Quit, make
+                // sure the hand cursor cannot stay behind.
+                NSCursor.arrow.set()
+            }
     }
 
     // The actual stacked sections (no extra frame/fixed/background here).
@@ -272,36 +277,28 @@ struct PopoverView: View {
 
     // MARK: - Metrics
 
-    /// Tinted capsule behind the highlighted load row. Same shape and horizontal
-    /// bleed as `capsuleRowBackground()` so every row background lines up.
-    private func tintedCapsule(_ accent: PowerAccent) -> some View {
-        Capsule()
-            .fill(accent.fill)
-            .padding(.horizontal, -PowerLayout.capsuleInset)
-    }
-
     private var metricsSection: some View {
         VStack(spacing: 6) {
             // The popover carries a single highlighted power row: Whole-Machine
-            // Load (battery-side telemetry, blue accent + blue capsule + chevron).
+            // Load. Its colours match the detail view's highlighted row — label
+            // .secondary, bold rounded .primary value, neutral icon and the
+            // neutral quaternary capsule — with the disclosure chevron kept.
             // Hardware, software and difference power are its subordinate
-            // breakdown and live in the hover panel only; no note sits under
-            // this row in the popover.
+            // breakdown in the hover panel only; no note sits under this row.
             HStack(spacing: 8) {
                 PowerRowView(
                     icon: "desktopcomputer",
-                    iconColor: PowerAccent.system.tint,
+                    iconColor: .primary,
                     label: String(localized: "Whole-Machine Load"),
                     value: String(format: "%.1f W", data.systemPowerW),
-                    emphasized: true,
-                    accent: .system
+                    emphasized: true
                 )
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.tertiary)
             }
             .padding(.vertical, 8)
-            .background { tintedCapsule(.system) }
+            .background { capsuleRowBackground() }
 
             if data.effectiveIsOnAC && !data.isConnectingAC {
                 PowerRowView(icon: "powerplug.fill", iconColor: .green, label: String(localized: "AC Adapter Output"), value: String(format: "%.1f W", data.effectiveACOutputW))
@@ -454,10 +451,37 @@ struct PopoverView: View {
                 .font(.system(size: 11))
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
+                .modifier(PointingHandOnHover())
             }
         }
     }
 
+}
+
+/// Shows the pointing-hand cursor while the pointer is over the Quit button.
+/// Uses `set()` rather than a push/pop stack so repeated hover transitions
+/// cannot unbalance the cursor stack; the arrow is restored on exit and on
+/// disappear (the popover closing while hovered).
+struct PointingHandOnHover: ViewModifier {
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { inside in
+                hovering = inside
+                if inside {
+                    NSCursor.pointingHand.set()
+                } else {
+                    NSCursor.arrow.set()
+                }
+            }
+            .onDisappear {
+                if hovering {
+                    hovering = false
+                    NSCursor.arrow.set()
+                }
+            }
+    }
 }
 
 // MARK: - Popover metric bar row
