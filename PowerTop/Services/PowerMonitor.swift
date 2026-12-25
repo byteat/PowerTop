@@ -46,15 +46,24 @@ final class PowerMonitor {
     var lowPowerModeEnabled: Bool = false
     /// Top power-hungry apps, refreshed with the normal power tick.
     let processSampler = ProcessPowerSampler()
+    /// Hardware-side power breakdown from IOReport (AppleCLPC / Energy Model).
+    /// nil until the first interval delta exists, or when no counter is live.
+    var hardwarePower: HardwarePowerReading?
+    /// Software-side summary for the latest sampling interval (measured
+    /// per-process CPU energy, or the estimate fallback).
+    var softwarePower: SoftwarePowerReading?
 
     private var timer: Timer?
     private var powerSourceNotifier: CFRunLoopSource?
     private var iopsRetainedContext: UnsafeMutableRawPointer?
     private var workspaceObservers: [NSObjectProtocol] = []
-    private var pendingRefreshWorkItems: [DispatchWorkItem] = []
-    private let updateInterval: TimeInterval = 2.0
+    private let hardwareSampler = HardwarePowerSampler()
+    /// Power display cadence: 1 s. A power-source event refreshes immediately
+    /// and restarts this timer, so the next tick is one full second later.
+    private let updateInterval: TimeInterval = 1.0
     private let connectingACTimeout: TimeInterval = 3.0
-    /// pmset / ps are process spawns; sample them every third tick (~6 s).
+    /// Low Power Mode reads `pmset`; check it every third tick (~3 s). Process
+    /// sampling runs every tick (measured path) or throttles its `ps` fallback.
     private var slowTick = 0
 
     private enum MachinePhase: Equatable {
@@ -86,6 +95,11 @@ final class PowerMonitor {
         lastExternalConnected = raw.isOnAC
         machinePhase = raw.isOnAC ? .onAC : .onBattery
         publishDisplayData(from: raw)
+        // Prime both samplers: their first call only records a baseline, so
+        // the first 1 s tick already produces a hardware and software reading.
+        hardwarePower = hardwareSampler.sample()
+        processSampler.refresh(systemPowerW: currentData.systemPowerW)
+        softwarePower = processSampler.softwarePower
         scheduleTimer()
         setupPowerSourceNotification()
 
@@ -118,7 +132,6 @@ final class PowerMonitor {
         timeEstimator.reset()
         timer?.invalidate()
         timer = nil
-        cancelPendingRefreshes()
         if let notifier = powerSourceNotifier {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), notifier, .commonModes)
             powerSourceNotifier = nil
@@ -166,24 +179,6 @@ final class PowerMonitor {
         }
     }
 
-    private func scheduleCoalescedRefreshes() {
-        cancelPendingRefreshes()
-        for delay: TimeInterval in [0.1, 0.3, 0.6, 1.0, 1.5, 2.0, 3.0, 5.0] {
-            let work = DispatchWorkItem { [weak self] in
-                Task { @MainActor in
-                    self?.updateData()
-                }
-            }
-            pendingRefreshWorkItems.append(work)
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
-        }
-    }
-
-    private func cancelPendingRefreshes() {
-        pendingRefreshWorkItems.forEach { $0.cancel() }
-        pendingRefreshWorkItems.removeAll()
-    }
-
     // MARK: - Timer
 
     private func scheduleTimer() {
@@ -201,19 +196,26 @@ final class PowerMonitor {
         let (raw, available) = readPowerData()
         isDataAvailable = available
         publishDisplayData(from: raw)
+        // Hardware telemetry: one IOReport delta over the actual elapsed time.
+        hardwarePower = hardwareSampler.sample()
+        // Software telemetry: measured per-process CPU energy (a few ms of
+        // syscalls) or the throttled `ps` estimate fallback.
+        processSampler.refresh(systemPowerW: currentData.systemPowerW)
+        softwarePower = processSampler.softwarePower
         slowTick += 1
         if slowTick % 3 == 0 {
             lowPowerModeEnabled = LowPowerMode.isEnabled()
-            processSampler.refresh(systemPowerW: currentData.systemPowerW)
         }
     }
 
-    private func handlePowerSourceEvent() {
+    /// IOPS power-source notification entry point. Internal so a verification
+    /// harness can drive the same path without a physical plug/unplug.
+    func handlePowerSourceEvent() {
         guard let connected = readExternalConnected() else {
             updateData()
-            // Even when the IOPS snapshot cannot be read, run the coalesced
-            // refreshes instead of falling back to the 2 s timer.
-            scheduleCoalescedRefreshes()
+            // Even when the IOPS snapshot cannot be read, the immediate refresh
+            // above has run; restart the 1 s cadence from this event.
+            scheduleTimer()
             return
         }
 
@@ -228,8 +230,13 @@ final class PowerMonitor {
                 lastUnplugEventAt = Date()
             }
         }
+        // Immediate refresh: the first frame after plug/unplug reflects the new
+        // power source without waiting for the next timer tick. The 0.1–5 s
+        // coalesced settle sequence is gone; the phase state machine above
+        // handles stale telemetry on the following 1 s ticks.
         updateData()
-        scheduleCoalescedRefreshes()
+        // Reset the 1 s timer so the next refresh lands one second from now.
+        scheduleTimer()
     }
 
     private func publishDisplayData(from raw: PowerData) {

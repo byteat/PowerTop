@@ -5,7 +5,7 @@
 一个简洁轻量的菜单栏应用，实时显示你的 MacBook 正在消耗多少功率。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.8-blue" />
+  <img src="https://img.shields.io/badge/version-1.5.0-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -31,12 +31,24 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 - **系统电池图标与百分比** — 菜单栏图标跟随系统分档电池样式，可显示电量百分比。
 - **低电量模式联动** — 跟随系统低电量模式，开启时界面变为琥珀色。
 - **容量与能量同行** — 设计、当前满充、剩余容量（mAh）与对应的设计、满电、当前总能量（Wh）并排显示。
-- **耗电前五** — 当前 CPU 占用最高的 5 个进程及其估算功率（CPU 占比 × 系统功率，未计入 GPU；macOS 无免 root 的每进程 GPU 接口，非 Apple 官方每 App 瓦数）。
+- **硬件功耗（实测）** — 免 root 通过 IOReport 读取 Apple Silicon 能耗计数器：SoC 封装合计与 CPU、GPU、ANE、DRAM、DCS 分项，与电池侧「系统功耗」并列显示，并在面板中说明两者测量点不同导致的差异。
+- **软件功耗（可读即实测）** — 用内核每进程能耗计数器测量当前用户各进程的 CPU 能耗，悬停面板列出软件功耗前 5 个进程；系统与其他用户进程需 root 权限、未计入，GPU 能耗不按进程归属。计数器不可用时回退为「CPU 占比 × 系统功率」估算并明确标注为估算。
+- **1 秒刷新、插拔立即生效** — 功率读数每秒刷新；插拔电源瞬间立即刷新显示，并从该事件重新计时 1 秒周期。
 - **设置面板** — 菜单栏、低电量模式与通用设置集中管理；悬停「设置」行即可展开。
 - **悬停侧边面板** — 鼠标悬停在 Popover 区域时，侧边自动弹出对应面板，垂直跟随悬停行并避让屏幕边界；指针移入面板不关闭。
+
+### 数据口径
+
+| 读数 | 来源 | 性质 |
+|------|------|------|
+| 系统功耗（电池侧） | `AppleSmartBattery` → `PowerTelemetryData` | macOS 上报的电池侧遥测 |
+| 硬件功耗 / SoC 封装合计 + CPU、GPU、ANE、DRAM、DCS | IOReport 能耗计数器：macOS 27+ 用 AppleCLPC，其余用 Energy Model | 实测（累计能量增量 ÷ 实际间隔） |
+| 软件功耗 + 前 5 进程 | `proc_pid_rusage` 每进程 CPU 能耗计数器 | 当前用户进程为实测；不可用时回退为「CPU 占比 × 系统功率」估算 |
+
+电池侧读数是整机负载，硬件遥测只覆盖 SoC 封装，因此两者差值包含显示、存储与外设等不在封装内的功耗。macOS 27 上公开的 IOReport Energy Model 计数器在没有私有授权时会冻结，所以 PowerTop 改读不受限的 AppleCLPC 计数器。免 root 只能读当前用户进程的能耗，系统与其他用户进程直接排除、不做估算；软件瓦数只含 CPU 能耗。
 - **液态玻璃** — macOS 26 及以上功能层控件使用系统液态玻璃，旧系统降级为半透明材质。
 
-数据实时更新，即使在插拔电源的瞬间也能保持准确可靠。
+数据每秒实时更新；插拔电源瞬间立即刷新功率显示，无需等待下一个刷新周期。
 
 ## 为什么用户喜欢用它
 
@@ -90,19 +102,29 @@ open build/PowerTop.app
 
 ### 各悬停侧框
 
-悬停弹出界面的对应区块会展开液态玻璃侧框：悬停系统功耗区 → Top 5 高耗电进程；悬停详细参数区 → 完整功率、电池健康、电芯与寿命明细；悬停设置区 → 偏好设置面板。
+悬停弹出界面的对应区块会展开液态玻璃侧框：悬停系统功耗区 → 硬件功耗分项与软件功耗前 5；悬停详细参数区 → 完整功率、电池健康、电芯与寿命明细（含硬件分项实测值与软件功耗来源）；悬停设置区 → 偏好设置面板。
 
 | **详细参数侧框 — 功率与健康** | **详细参数侧框 — 电芯与寿命** |
 |------------------------------|------------------------------|
 | <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="详细参数侧框：当前功率与电池健康（虚构数据）"></a> | <a href="screenshot/panel-details-cells.png" target="_blank"><img src="screenshot/panel-details-cells.png" width="340" alt="详细参数侧框：电芯数据、寿命统计与设备信息（虚构数据）"></a> |
 
-| **Top 5 高耗电进程侧框** | **设置侧框** |
+| **功耗明细侧框** | **设置侧框** |
 |-------------------------|--------------|
-| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Top 5 高耗电进程侧框（虚构进程名）"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="设置侧框"></a> |
+| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="硬件功耗分项与软件功耗前 5 侧框（虚构数据）"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="设置侧框"></a> |
 
 本地可用 `scripts/render-screenshots.sh` 复现：在 `/tmp` 临时目录编译专用渲染器，只使用虚构数据、不读取真实电池或进程信息，结束后自动清理临时文件。
 
 ## 更新内容
+
+### v1.5.0
+
+- **硬件功耗** — 免 root 的 IOReport 读取（macOS 27+ 用 AppleCLPC，回退 Energy Model），显示 SoC 封装合计与 CPU / GPU / ANE / DRAM / DCS 分项，并与电池侧系统功耗并列、说明差异来源。
+- **软件功耗** — 可读时用内核每进程 CPU 能耗计数器（`ri_energy_nj`）替代 CPU 占比估算；悬停面板列出软件功耗前 5，并标注「实测」或「估算」。
+- **详细参数** — 新增「硬件功耗（实测）」与「软件功耗」分区，写明来源与限制。
+- **刷新逻辑** — 功率读数改为每 1 秒刷新；插拔电源瞬间立即刷新并重置 1 秒计时，移除旧的 0.1–5 秒抖动刷新序列。
+- **截图与文档** — README 截图全部以虚构数据重新渲染。
+
+完整版本档案见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
 
 ### v1.4.8
 

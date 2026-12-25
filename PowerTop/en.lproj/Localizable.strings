@@ -180,3 +180,29 @@
 "Top 5 Power Users" = "Top 5 Power Users";
 "Estimated from CPU share × system power. Not official per-app watts." = "Estimated from CPU share × system power. Not official per-app watts.";
 "Sampling…" = "Sampling…";
+
+// Hardware & software power
+"Hardware Power" = "Hardware Power";
+"Software Power" = "Software Power";
+"Software Power Top 5" = "Software Power Top 5";
+"Hardware Telemetry Total" = "Hardware Telemetry Total";
+"SoC Package" = "SoC Package";
+"Efficiency cores" = "Efficiency cores";
+"Performance cores" = "Performance cores";
+"DCS (memory controller)" = "DCS (memory controller)";
+"Hardware Power (measured)" = "Hardware Power (measured)";
+"Telemetry Source" = "Telemetry Source";
+"AppleCLPC energy counters (IOReport)" = "AppleCLPC energy counters (IOReport)";
+"IOReport Energy Model" = "IOReport Energy Model";
+"Measured · AppleCLPC energy counters (IOReport, rootless)." = "Measured · AppleCLPC energy counters (IOReport, rootless).";
+"Measured · IOReport Energy Model." = "Measured · IOReport Energy Model.";
+"Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded)." = "Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded).";
+"Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded)." = "Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded).";
+"Battery side reports %.1f W, hardware telemetry %.1f W (difference %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only; display, storage and peripherals are not included." = "Battery side reports %.1f W, hardware telemetry %.1f W (difference %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only; display, storage and peripherals are not included.";
+"Hardware telemetry is measured from IOReport energy counters. The battery-side System Power above comes from AppleSmartBattery telemetry; the two measure at different points, so the difference includes display, storage and peripherals that are not inside the SoC package." = "Hardware telemetry is measured from IOReport energy counters. The battery-side System Power above comes from AppleSmartBattery telemetry; the two measure at different points, so the difference includes display, storage and peripherals that are not inside the SoC package.";
+"Software Power Source" = "Software Power Source";
+"Attributed Software Power" = "Attributed Software Power";
+"Measured (per-process energy counters)" = "Measured (per-process energy counters)";
+"Estimated (CPU share × system power)" = "Estimated (CPU share × system power)";
+"Measured from the kernel's per-process CPU energy counters. Only processes owned by the current user are readable without root; system and other users' processes are not included. GPU energy is not attributed per process." = "Measured from the kernel's per-process CPU energy counters. Only processes owned by the current user are readable without root; system and other users' processes are not included. GPU energy is not attributed per process.";
+"Estimated from each process's CPU share of system power. Not official per-app watts." = "Estimated from each process's CPU share of system power. Not official per-app watts.";

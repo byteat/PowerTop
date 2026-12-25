@@ -2,25 +2,33 @@
 
 PowerTop · macOS 菜单栏电源与电池监控应用 / menu bar power and battery monitor
 
-## v1.4.8
+## v1.5.0
 
 ### New Features / 新增功能
 
 | # | English | 中文 |
 | --- | --- | --- |
-| 1 | Measured SF Symbol painted midpoint is offset onto the icon column's centre line so every row icon shares one centre x, while label text stays left-aligned. | 按 SF Symbol 实际绘制中心校正偏移，所有行图标的绘制墨迹中心落在同一条竖线上，文字列保持左对齐。 |
+| 1 | Hardware power: a rootless IOReport reader (AppleCLPC energy counters on macOS 27+, Energy Model fallback) shows the SoC package total and CPU, GPU, ANE, DRAM and DCS rails as measured watts. | 硬件功耗：免 root 的 IOReport 读取（macOS 27+ 用 AppleCLPC 能耗计数器，回退 Energy Model），实测显示 SoC 封装合计与 CPU、GPU、ANE、DRAM、DCS 分项瓦数。 |
+| 2 | The popover shows Hardware Power and Software Power next to the battery-side System Power; the hover panel and detail view explain why the battery-side and hardware totals differ (whole-system load vs SoC package; display, storage and peripherals are not inside the package). | Popover 在电池侧「系统功耗」旁并列显示「硬件功耗」「软件功耗」；悬停面板与详细参数说明电池侧与硬件遥测合计为何不同（整机负载 vs SoC 封装，显示、存储与外设不在封装内）。 |
+| 3 | Software power: per-process CPU energy is read from the kernel's per-process energy counters (`proc_pid_rusage`, `ri_energy_nj`) for the current user's processes; the hover panel lists the top five software power users. | 软件功耗：通过内核每进程能耗计数器（`proc_pid_rusage`、`ri_energy_nj`）读取当前用户进程的 CPU 能耗，悬停面板列出软件功耗前 5 个进程。 |
+| 4 | Measured vs estimated is stated explicitly: measured figures come from hardware energy counters; when the per-process counters are unavailable the list falls back to the CPU-share estimate and is labelled as estimated. | 明确标注「实测」与「估算」：实测来自硬件能耗计数器；每进程计数器不可用时回退为 CPU 占比估算，并标注为估算。 |
+| 5 | Detail view adds "Hardware Power (measured)" and "Software Power" sections with telemetry source, attributed software total and the limits of each figure. | 详细参数新增「硬件功耗（实测）」「软件功耗」分区，写明遥测来源、已归属软件合计与各读数的限制。 |
 
 ### Fixes / 修复的 bug
 
 | # | English | 中文 |
 | --- | --- | --- |
-| 1 | Fixed the Capsule title rows (Details, Settings) whose icons sat left of the metric rows' centre line because of asymmetric symbol bearings. | 修复「详细参数」「设置」胶囊标题行图标偏左于指标行中心线的问题，原因是符号左右内边距不对称。 |
-| 2 | Detail, settings and top-apps section icons use the same centre-aligned symbol geometry. | 详细参数、设置与耗电前五面板的分区图标统一采用中心线对齐几何。 |
+| 1 | Power readings refresh every 1 second (was 2 s). | 功率读数刷新周期改为 1 秒（原为 2 秒）。 |
+| 2 | Plugging or unplugging the charger refreshes the power display immediately and restarts the 1-second timer; the old 0.1–5 s coalesced settle sequence is removed. | 插拔电源瞬间立即刷新功率显示并重置 1 秒计时；移除旧的 0.1–5 秒抖动刷新序列。 |
+| 3 | README screenshots regenerated from the real SwiftUI views with fictional data only. | README 截图由真实 SwiftUI 视图以虚构数据重新渲染。 |
 
 ## Older versions / 旧版本
 
 | Version | English | 中文 |
 | --- | --- | --- |
+| v1.4.8 | Measured SF Symbol painted midpoint is offset onto the icon column's centre line so every row icon shares one centre x, while label text stays left-aligned. | 按 SF Symbol 实际绘制中心校正偏移，所有行图标的绘制墨迹中心落在同一条竖线上，文字列保持左对齐。 |
+| v1.4.8 | Fixed the Capsule title rows (Details, Settings) whose icons sat left of the metric rows' centre line because of asymmetric symbol bearings. | 修复「详细参数」「设置」胶囊标题行图标偏左于指标行中心线的问题，原因是符号左右内边距不对称。 |
+| v1.4.8 | Detail, settings and top-apps section icons use the same centre-aligned symbol geometry. | 详细参数、设置与耗电前五面板的分区图标统一采用中心线对齐几何。 |
 | v1.4.7 | Measured SF Symbol left bearing is trimmed so every row icon's painted left edge starts at one exact x, while label text stays aligned. | 按 SF Symbol 实际绘制左缘裁去内部边距，所有行图标的绘制左缘落在同一条竖线上，文字列保持对齐。 |
 | v1.4.7 | Fixed floating icon left edges in the popover (System Power, AC Adapter Output, Charger Spec, Details, battery metrics, Settings) caused by centred icon frames and differing symbol bearings. | 修复弹出层各行图标左缘浮动（系统功耗、AC 适配器输出、充电器规格、详细参数、电量等、设置），原因是图标在固定槽中居中且各符号内边距不同。 |
 | v1.4.7 | Detail, settings and top-apps section icons use the same leading-aligned symbol geometry. | 详细参数、设置与耗电前五面板的分区图标统一采用左缘对齐几何。 |

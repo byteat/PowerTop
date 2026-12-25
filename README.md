@@ -5,7 +5,7 @@
 A clean, lightweight menu bar app that shows you exactly how much power your MacBook is using.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.8-blue" />
+  <img src="https://img.shields.io/badge/version-1.5.0-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -31,12 +31,24 @@ It gives you clear, real-time power information directly in the menu bar and a s
 - **System battery icon with percentage** — Menu bar icon follows the system's filled battery symbols by charge level and can show the charge percentage.
 - **Low Power Mode aware** — Follows the system Low Power Mode and turns amber while it is on.
 - **Capacity and energy side by side** — Design, full-charge and current capacity in mAh paired with design, full-charge and current energy in Wh on the same row.
-- **Top 5 power users** — The five processes using the most CPU, with an estimated wattage (CPU share × system power, GPU excluded; macOS has no public per-process GPU API without root, so these are not official per-app watts).
+- **Hardware power (measured)** — Reads Apple Silicon energy counters through IOReport without root: the SoC package total plus CPU, GPU, ANE, DRAM and DCS rails, shown next to the battery-side System Power with a note explaining why the two figures differ.
+- **Software power (measured where readable)** — Per-process CPU energy from the kernel's per-process energy counters for the current user's processes, with the top five software power users in the hover panel. System and other users' processes need root and are excluded, and GPU energy is not attributed per process. When the counters are unavailable it falls back to the CPU-share estimate and labels the list as estimated.
+- **1-second refresh, instant plug/unplug** — Power readings refresh every second; plugging or unplugging the charger refreshes the display immediately and restarts the 1-second cadence.
 - **Settings panel** — Menu bar, Low Power Mode and General preferences in one place; hover the Settings row to open it.
 - **Hover side panels** — Hover a region in the popover to open its panel to the side, vertically aligned with the hovered row and clamped to the visible screen; the panel stays while the pointer is over it.
+
+### Where the numbers come from
+
+| Figure | Source | Kind |
+|--------|--------|------|
+| System Power (battery side) | `AppleSmartBattery` → `PowerTelemetryData` | Hardware telemetry reported by macOS |
+| Hardware Power / SoC Package + CPU, GPU, ANE, DRAM, DCS | IOReport energy counters: AppleCLPC on macOS 27+, Energy Model otherwise | Measured (cumulative energy delta ÷ elapsed time) |
+| Software Power + Top 5 | `proc_pid_rusage` per-process CPU energy counters | Measured for the current user's processes; falls back to CPU-share × system power (estimated) when unavailable |
+
+The battery-side figure is whole-system load; the hardware telemetry covers the SoC package, so the difference includes display, storage and peripherals that are not inside the package. On macOS 27 the public IOReport Energy Model counters freeze without a private entitlement, so PowerTop reads the ungated AppleCLPC counters instead. Per-process energy is only readable for the current user's processes without root; system and other users' processes are excluded rather than estimated. Software watts cover CPU energy only.
 - **Liquid Glass** — Functional-layer controls use Apple's system Liquid Glass on macOS 26 and later, falling back to a translucent material on older systems.
 
-Everything updates live and stays accurate even when you plug in or unplug your charger.
+Everything updates live every second, and plugging in or unplugging your charger refreshes the power display immediately.
 
 ## Why People Use PowerTop
 
@@ -90,19 +102,29 @@ All screenshots below are rendered from the real SwiftUI views with **fictional 
 
 ### Hover Side Panels
 
-Hovering a section of the popover opens a compact Liquid Glass side panel: **System Power / Metrics** → Top 5 Power Users, **Details / Battery** → full power, health, cell and lifetime breakdown, and **Settings** → preferences.
+Hovering a section of the popover opens a compact Liquid Glass side panel: **System Power / Metrics** → hardware power breakdown and Software Power Top 5, **Details / Battery** → full power, health, cell and lifetime breakdown (including the measured hardware rails and the software power source), and **Settings** → preferences.
 
 | **Details Panel — Power & Health** | **Details Panel — Cells & Lifetime** |
 |------------------------------------|--------------------------------------|
 | <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="Details hover panel: current power and battery health (fictional data)"></a> | <a href="screenshot/panel-details-cells.png" target="_blank"><img src="screenshot/panel-details-cells.png" width="340" alt="Details hover panel: cell data, lifetime stats and device info (fictional data)"></a> |
 
-| **Top 5 Power Users Panel** | **Settings Panel** |
+| **Power Breakdown Panel** | **Settings Panel** |
 |----------------------------|--------------------|
-| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Top 5 power users hover panel (fictional process names)"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
+| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Hardware power breakdown and Software Power Top 5 hover panel (fictional data)"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
 
 To regenerate these images locally with fake data only, run `scripts/render-screenshots.sh` (compiles a temporary renderer in `/tmp`, never reads live battery or process data, and cleans up after itself).
 
 ## What's New
+
+### v1.5.0
+
+- **Hardware power** — Rootless IOReport reader (AppleCLPC on macOS 27+, Energy Model fallback) showing the SoC package total and CPU / GPU / ANE / DRAM / DCS rails; shown alongside the battery-side System Power with an explanation of the difference.
+- **Software power** — Kernel per-process CPU energy counters (`ri_energy_nj`) for the current user's processes replace the CPU-share estimate when readable; the hover panel lists the top five software power users and states whether the figures are measured or estimated.
+- **Detail view** — New "Hardware Power (measured)" and "Software Power" sections with source and limits.
+- **Refresh logic** — Power readings now refresh every 1 s; plugging or unplugging the charger refreshes immediately and restarts the 1 s timer. The old 0.1–5 s coalesced refresh burst is removed.
+- **Screenshots and docs** — README screenshots regenerated with fictional data only.
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full version archive.
 
 ### v1.4.8
 

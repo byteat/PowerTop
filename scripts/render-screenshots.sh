@@ -32,6 +32,7 @@ SOURCES=(
   "$PROJECT_DIR/PowerTop/Utilities/TemperatureUnits.swift"
   "$PROJECT_DIR/PowerTop/Utilities/LowPowerMode.swift"
   "$PROJECT_DIR/PowerTop/Utilities/ProcessPowerSampler.swift"
+  "$PROJECT_DIR/PowerTop/Services/HardwarePowerSampler.swift"
   "$PROJECT_DIR/PowerTop/Utilities/HoverPanelController.swift"
   "$PROJECT_DIR/PowerTop/Models/PowerConnectionPhase.swift"
   "$PROJECT_DIR/PowerTop/Models/PowerData.swift"
@@ -69,8 +70,8 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
     <key>CFBundleDisplayName</key><string>PowerTop</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleShortVersionString</key><string>1.4.8</string>
-    <key>CFBundleVersion</key><string>28</string>
+    <key>CFBundleShortVersionString</key><string>1.5.0</string>
+    <key>CFBundleVersion</key><string>29</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict>
 </plist>

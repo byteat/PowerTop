@@ -287,6 +287,28 @@ struct PopoverView: View {
             .padding(.vertical, 8)
             .background { capsuleRowBackground() }
 
+            // Hardware telemetry total (IOReport, measured) and the software
+            // total attributed to this user's processes (kernel energy
+            // counters, measured). Rows appear only when a live reading exists
+            // — no placeholder and never NaN.
+            if let hardware = monitor.hardwarePower, let total = hardware.totalW {
+                PowerRowView(
+                    icon: "cpu",
+                    iconColor: .green,
+                    label: String(localized: "Hardware Power"),
+                    value: String(format: "%.1f W", total)
+                )
+            }
+
+            if let software = monitor.softwarePower, software.source == .measured, let watts = software.watts {
+                PowerRowView(
+                    icon: "square.stack.3d.up.fill",
+                    iconColor: .blue,
+                    label: String(localized: "Software Power"),
+                    value: String(format: "%.1f W", watts)
+                )
+            }
+
             if data.effectiveIsOnAC && !data.isConnectingAC {
                 PowerRowView(icon: "powerplug.fill", iconColor: .green, label: String(localized: "AC Adapter Output"), value: String(format: "%.1f W", data.effectiveACOutputW))
             }

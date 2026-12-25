@@ -180,3 +180,29 @@
 "Top 5 Power Users" = "耗电最高的 5 个 App";
 "Estimated from CPU share × system power. Not official per-app watts." = "由 CPU 占比 × 系统功率估算，非 Apple 官方每 App 瓦数。";
 "Sampling…" = "采样中…";
+
+// Hardware & software power
+"Hardware Power" = "硬件功耗";
+"Software Power" = "软件功耗";
+"Software Power Top 5" = "软件功耗 Top 5";
+"Hardware Telemetry Total" = "硬件遥测合计";
+"SoC Package" = "SoC 封装合计";
+"Efficiency cores" = "能效核（E）";
+"Performance cores" = "性能核（P）";
+"DCS (memory controller)" = "DCS（内存控制器）";
+"Hardware Power (measured)" = "硬件功耗（实测）";
+"Telemetry Source" = "遥测来源";
+"AppleCLPC energy counters (IOReport)" = "AppleCLPC 能耗计数器（IOReport）";
+"IOReport Energy Model" = "IOReport Energy Model";
+"Measured · AppleCLPC energy counters (IOReport, rootless)." = "实测 · AppleCLPC 能耗计数器（IOReport，免 root）。";
+"Measured · IOReport Energy Model." = "实测 · IOReport Energy Model。";
+"Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded)." = "实测：内核每进程能耗计数器，已归属 %.1f W（仅当前用户进程；系统与其他用户进程需 root，未计入）。";
+"Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded)." = "实测：内核每进程能耗计数器（仅当前用户进程；系统与其他用户进程需 root，未计入）。";
+"Battery side reports %.1f W, hardware telemetry %.1f W (difference %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only; display, storage and peripherals are not included." = "电池侧系统功耗 %.1f W，硬件遥测 %.1f W（差值 %.1f W）：两者测量点不同——电池侧为整机负载，硬件遥测仅 SoC 封装，显示、存储与外设等不在封装内。";
+"Hardware telemetry is measured from IOReport energy counters. The battery-side System Power above comes from AppleSmartBattery telemetry; the two measure at different points, so the difference includes display, storage and peripherals that are not inside the SoC package." = "硬件遥测来自 IOReport 能耗计数器；上方电池侧系统功耗来自 AppleSmartBattery 遥测。两者测量点不同，差值包含显示、存储与外设等不在 SoC 封装内的功耗。";
+"Software Power Source" = "软件功耗来源";
+"Attributed Software Power" = "已归属软件功耗";
+"Measured (per-process energy counters)" = "实测（每进程能耗计数器）";
+"Estimated (CPU share × system power)" = "估算（CPU 占比 × 系统功率）";
+"Measured from the kernel's per-process CPU energy counters. Only processes owned by the current user are readable without root; system and other users' processes are not included. GPU energy is not attributed per process." = "实测自内核每进程 CPU 能耗计数器；免 root 仅可读当前用户进程，系统与其他用户进程未计入；GPU 能耗不按进程归属。";
+"Estimated from each process's CPU share of system power. Not official per-app watts." = "按各进程 CPU 占系统功率的比例估算，非 Apple 官方每 App 瓦数。";
