@@ -52,6 +52,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     nonisolated func applicationWillTerminate(_ notification: Notification) {
+        // Remove the root-helper flag synchronously so launchd stops the
+        // experimental helper even if the main-actor task below never runs.
+        RootPrecisionSupport.deactivateFlag()
         Task { @MainActor in
             statusItemController?.invalidate()
             statusItemController = nil

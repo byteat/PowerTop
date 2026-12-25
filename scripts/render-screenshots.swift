@@ -327,7 +327,7 @@ struct ScreenshotRendererMain {
 
         ok = renderPNG(
             name: "panel-settings.png", outputDir: outputDir,
-            windowSize: NSSize(width: 416, height: 700)
+            windowSize: NSSize(width: 416, height: 580)
         ) { hoverPanelCard(SettingsView(monitor: makeMonitor(data: onBattery))) } && ok
 
         print("Done. ok=\(ok)")

@@ -52,6 +52,32 @@ final class PowerMonitor {
     /// Software-side summary for the latest sampling interval (measured
     /// per-process CPU energy, or the estimate fallback).
     var softwarePower: SoftwarePowerReading?
+    /// Experimental root mode (powermetrics). Off by default; only enabled by
+    /// an explicit toggle that installs the root helper with administrator
+    /// authorization. `rootReading` is the latest decoded helper sample and is
+    /// trusted only while fresh.
+    var rootPrecisionEnabled: Bool = false
+    var rootPrecisionBusy: Bool = false
+    var rootPrecisionError: String?
+    private(set) var rootReading: RootPowermetricsReading?
+    private(set) var rootReadingFresh: Bool = false
+    private var rootLastMTime: Date?
+    private var rootLastSize: UInt64 = 0
+
+    /// Hardware reading shown in the UI: the root powermetrics sample while
+    /// the experimental mode is on and its data is fresh, otherwise the
+    /// rootless IOReport reading. Falls back automatically if the helper stops.
+    var effectiveHardwarePower: HardwarePowerReading? {
+        if rootReadingFresh, let hardware = rootReading?.hardware, hardware.hasAnyValue {
+            return hardware
+        }
+        return hardwarePower
+    }
+
+    /// True while the UI is showing root-sourced hardware power.
+    var isRootPrecisionActive: Bool {
+        rootReadingFresh && rootReading?.hardware?.hasAnyValue == true
+    }
 
     private var timer: Timer?
     private var powerSourceNotifier: CFRunLoopSource?
@@ -100,6 +126,11 @@ final class PowerMonitor {
         hardwarePower = hardwareSampler.sample()
         processSampler.refresh(systemPowerW: currentData.systemPowerW)
         softwarePower = processSampler.softwarePower
+        if RootPrecisionSupport.isInstalled {
+            RootPrecisionSupport.activateFlag()
+            rootPrecisionEnabled = true
+            pollRootPrecision()
+        }
         scheduleTimer()
         setupPowerSourceNotification()
 
@@ -130,6 +161,11 @@ final class PowerMonitor {
 
     func stop() {
         timeEstimator.reset()
+        // Stop the root helper loop when PowerTop quits: launchd watches this
+        // user-owned flag; the daemon itself stays installed for next launch.
+        if rootPrecisionEnabled {
+            RootPrecisionSupport.deactivateFlag()
+        }
         timer?.invalidate()
         timer = nil
         if let notifier = powerSourceNotifier {
@@ -196,6 +232,9 @@ final class PowerMonitor {
         let (raw, available) = readPowerData()
         isDataAvailable = available
         publishDisplayData(from: raw)
+        // Experimental root mode: decode the helper's latest sample if it
+        // changed; a stale sample is ignored and the rootless path below wins.
+        pollRootPrecision()
         // Hardware telemetry: one IOReport delta over the actual elapsed time.
         hardwarePower = hardwareSampler.sample()
         // Software telemetry: measured per-process CPU energy (a few ms of
@@ -206,6 +245,83 @@ final class PowerMonitor {
         if slowTick % 3 == 0 {
             lowPowerModeEnabled = LowPowerMode.isEnabled()
         }
+    }
+
+    // MARK: - Experimental root mode
+
+    /// Turn the experimental high-precision (root) mode on or off. Enabling
+    /// asks for administrator authorization once to install a minimal
+    /// LaunchDaemon; disabling asks once more to remove the daemon and its
+    /// dedicated files. Cancelling or failing leaves the rootless path intact.
+    func setRootPrecisionEnabled(_ enabled: Bool) {
+        guard !rootPrecisionBusy else { return }
+        guard enabled != rootPrecisionEnabled else { return }
+        rootPrecisionBusy = true
+        rootPrecisionError = nil
+        Task { @MainActor in
+            if enabled {
+                let result = await RootPrecisionSupport.install()
+                switch result {
+                case .success:
+                    self.rootPrecisionEnabled = true
+                    self.rootLastMTime = nil
+                    self.rootLastSize = 0
+                    self.pollRootPrecision()
+                case .failure(let error):
+                    self.rootPrecisionEnabled = false
+                    self.rootReading = nil
+                    self.rootReadingFresh = false
+                    self.rootPrecisionError = error.userMessage
+                }
+            } else {
+                let result = await RootPrecisionSupport.uninstall()
+                switch result {
+                case .success:
+                    self.rootPrecisionEnabled = false
+                    self.rootReading = nil
+                    self.rootReadingFresh = false
+                    self.rootLastMTime = nil
+                    self.rootLastSize = 0
+                case .failure(let error):
+                    self.rootPrecisionError = error.userMessage
+                }
+            }
+            self.rootPrecisionBusy = false
+        }
+    }
+
+    /// Preview / verification hook: injects a decoded root sample without
+    /// installing the root helper. Never called at runtime.
+    func setRootReadingForPreview(_ reading: RootPowermetricsReading?, fresh: Bool = true) {
+        rootReading = reading
+        rootReadingFresh = fresh && reading != nil
+    }
+
+    /// Read the helper's output file only when its mtime/size changed, decode
+    /// it, and mark it fresh for a few seconds. Runs on the 1 s tick; a single
+    /// stat is all that happens when root mode is off.
+    private func pollRootPrecision() {
+        guard rootPrecisionEnabled else {
+            rootReading = nil
+            rootReadingFresh = false
+            return
+        }
+        let path = RootPrecisionSupport.outputPath
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
+              let mtime = attrs[.modificationDate] as? Date else {
+            rootReadingFresh = false
+            return
+        }
+        let size = (attrs[.size] as? NSNumber)?.uint64Value ?? 0
+        if rootLastMTime != mtime || rootLastSize != size {
+            rootLastMTime = mtime
+            rootLastSize = size
+            if let data = FileManager.default.contents(atPath: path),
+               let parsed = RootPowermetricsParser.parse(data: data, sampledAt: mtime) {
+                rootReading = parsed
+            }
+        }
+        rootReadingFresh = rootReading?.isFresh() ?? false
     }
 
     /// IOPS power-source notification entry point. Internal so a verification

@@ -93,6 +93,47 @@ struct SettingsView: View {
                     }
                 }
 
+                SettingsGroup(
+                    title: String(localized: "High-Precision Energy (Experimental)"),
+                    icon: "lock.open.fill",
+                    color: .orange
+                ) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Toggle(String(localized: "High-Precision Energy (root, experimental)"), isOn: Binding(
+                            get: { monitor.rootPrecisionEnabled },
+                            set: { newValue in monitor.setRootPrecisionEnabled(newValue) }
+                        ))
+                        .disabled(monitor.rootPrecisionBusy)
+                        .tint(.orange)
+
+                        if monitor.rootPrecisionBusy {
+                            Text(monitor.rootPrecisionEnabled
+                                ? String(localized: "Removing the helper… Enter your administrator password in the system dialog.")
+                                : String(localized: "Installing the helper… Enter your administrator password in the system dialog."))
+                                .font(.system(size: 10))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else if let error = monitor.rootPrecisionError {
+                            Text(error)
+                                .font(.system(size: 10))
+                                .foregroundStyle(.red)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else if monitor.rootPrecisionEnabled {
+                            Text(monitor.isRootPrecisionActive
+                                ? String(localized: "Running · root powermetrics (experimental). Turn off to remove the helper and return to rootless readings.")
+                                : String(localized: "Enabled · waiting for the first root sample…"))
+                                .font(.system(size: 10))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Text(String(localized: "When on, PowerTop installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when PowerTop quits."))
+                            .font(.system(size: 10))
+                            .foregroundStyle(.tertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
                 HStack {
                     Spacer()
                     Button(String(localized: "Quit")) {

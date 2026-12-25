@@ -280,88 +280,108 @@ struct PopoverView: View {
     /// nil when either side is unavailable, so no fake 0 W is ever shown.
     private var differencePowerW: Double? {
         PowerAttribution.differenceW(
-            hardwareW: monitor.hardwarePower?.totalW,
+            hardwareW: monitor.effectiveHardwarePower?.totalW,
             software: monitor.softwarePower
         )
     }
 
     /// Tinted capsule behind an emphasised power row. Same shape and horizontal
     /// bleed as `capsuleRowBackground()` so every row background lines up.
-    private func tintedCapsule(_ tint: Color) -> some View {
+    private func tintedCapsule(_ accent: PowerAccent) -> some View {
         Capsule()
-            .fill(tint.opacity(0.13))
+            .fill(accent.fill)
             .padding(.horizontal, -PowerLayout.capsuleInset)
     }
 
     private var metricsSection: some View {
         VStack(spacing: 6) {
-            // The four power rows are the highlighted figures: primary labels,
-            // bold 13 pt rounded values, and a tinted capsule matching each
-            // icon's semantic colour. Secondary rows below stay plain.
+            // The four power rows are the highlighted figures: each has its own
+            // accent colour on icon, label and bold 13 pt rounded value, with a
+            // matching tinted capsule (blue / green / indigo / purple). Secondary
+            // rows below stay neutral.
             //
-            // System Power (battery side) is the primary read-out: quaternary
-            // capsule and disclosure chevron as before. Its note states that
-            // this is whole-machine load and that the gap to Hardware Power is
-            // what sits outside the SoC package (display, storage, peripherals,
-            // board / power-conversion losses).
+            // System Power (battery side) is whole-machine load; its note states
+            // that the gap to Hardware Power is what sits outside the SoC
+            // package (display, storage, peripherals, board / conversion losses).
             HStack(spacing: 8) {
                 PowerRowView(
                     icon: "desktopcomputer",
-                    iconColor: .primary,
+                    iconColor: PowerAccent.system.tint,
                     label: String(localized: "System Power"),
                     value: String(format: "%.1f W", data.systemPowerW),
                     note: String(localized: "Whole-machine load; above hardware by display, storage, peripherals, etc."),
-                    emphasized: true
+                    emphasized: true,
+                    accent: .system
                 )
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.tertiary)
             }
             .padding(.vertical, 7)
-            .background { capsuleRowBackground() }
+            .background { tintedCapsule(.system) }
 
             // Hardware telemetry total (IOReport, measured), the software total
             // attributed to this user's processes (kernel energy counters,
             // measured) and the difference (hardware not attributed to those
             // processes). Rows appear only when a live reading exists — no
             // placeholder and never NaN.
-            if let hardware = monitor.hardwarePower, let total = hardware.totalW {
+            if let hardware = monitor.effectiveHardwarePower, let total = hardware.totalW {
                 PowerRowView(
                     icon: "cpu",
-                    iconColor: .green,
+                    iconColor: PowerAccent.hardware.tint,
                     label: String(localized: "Hardware Power"),
                     value: String(format: "%.1f W", total),
-                    note: String(localized: "Measured SoC package (CPU/GPU/ANE/DRAM, etc.)"),
-                    emphasized: true
+                    note: hardware.source == .powermetricsRoot
+                        ? String(localized: "root measured · powermetrics (experimental; CPU/GPU/ANE, no DRAM/DCS)")
+                        : String(localized: "Measured SoC package (CPU/GPU/ANE/DRAM, etc.)"),
+                    emphasized: true,
+                    accent: .hardware
                 )
                 .padding(.vertical, 7)
-                .background { tintedCapsule(.green) }
+                .background { tintedCapsule(.hardware) }
             }
 
             if let software = monitor.softwarePower, software.source == .measured, let watts = software.watts {
                 PowerRowView(
                     icon: "square.stack.3d.up.fill",
-                    iconColor: .blue,
+                    iconColor: PowerAccent.software.tint,
                     label: String(localized: "Software Power"),
                     value: String(format: "%.1f W", watts),
                     note: String(localized: "CPU energy attributed to the current user's processes"),
-                    emphasized: true
+                    emphasized: true,
+                    accent: .software
                 )
                 .padding(.vertical, 7)
-                .background { tintedCapsule(.blue) }
+                .background { tintedCapsule(.software) }
             }
 
             if let difference = differencePowerW {
                 PowerRowView(
                     icon: "plus.forwardslash.minus",
-                    iconColor: .purple,
+                    iconColor: PowerAccent.difference.tint,
                     label: String(localized: "Difference Power"),
                     value: String(format: "%.1f W", difference),
                     note: String(localized: "Hardware not attributed to processes (kernel, other users, GPU, etc.)"),
-                    emphasized: true
+                    emphasized: true,
+                    accent: .difference
                 )
                 .padding(.vertical, 7)
-                .background { tintedCapsule(.purple) }
+                .background { tintedCapsule(.difference) }
+            }
+
+            if monitor.isRootPrecisionActive {
+                HStack(spacing: 6) {
+                    Image(systemName: "lock.open.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: PowerLayout.iconColumn, alignment: .leading)
+                    Text(String(localized: "High-Precision mode · root measured (powermetrics, experimental)"))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.leading, 2)
+                .padding(.vertical, 1)
             }
 
             if data.effectiveIsOnAC && !data.isConnectingAC {

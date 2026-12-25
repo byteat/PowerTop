@@ -148,82 +148,10 @@ struct DetailWindowView: View {
                 }
             }
 
-            // Hardware telemetry (IOReport): measured per-rail power and the
-            // SoC package total, shown alongside the battery-side System Power
-            // above with a note explaining why the two figures differ.
-            if let hardware = monitor.hardwarePower, hardware.hasAnyValue {
-                DetailSubheading(String(localized: "Hardware Power (measured)"))
-                if let total = hardware.totalW {
-                    DetailRow(
-                        label: hardware.packageW != nil
-                            ? String(localized: "SoC Package")
-                            : String(localized: "Hardware Telemetry Total"),
-                        value: String(format: "%.1f W", total),
-                        highlight: true
-                    )
-                }
-                if let cpu = hardware.cpuW {
-                    DetailRow(label: "CPU", value: String(format: "%.1f W", cpu))
-                }
-                if let efficiency = hardware.efficiencyW {
-                    DetailRow(label: String(localized: "Efficiency cores"), value: String(format: "%.1f W", efficiency))
-                }
-                if let performance = hardware.performanceW {
-                    DetailRow(label: String(localized: "Performance cores"), value: String(format: "%.1f W", performance))
-                }
-                if let gpu = hardware.gpuW {
-                    DetailRow(label: "GPU", value: String(format: "%.1f W", gpu))
-                }
-                if let ane = hardware.aneW {
-                    DetailRow(label: "ANE", value: String(format: "%.1f W", ane))
-                }
-                if let dram = hardware.dramW {
-                    DetailRow(label: "DRAM", value: String(format: "%.1f W", dram))
-                }
-                if let dcs = hardware.dcsW {
-                    DetailRow(label: String(localized: "DCS (memory controller)"), value: String(format: "%.1f W", dcs))
-                }
-                DetailRow(
-                    label: String(localized: "Telemetry Source"),
-                    value: hardware.source == .clpc
-                        ? String(localized: "AppleCLPC energy counters (IOReport)")
-                        : String(localized: "IOReport Energy Model")
-                )
-                Text(String(localized: "Hardware telemetry is measured from IOReport energy counters. The battery-side System Power above comes from AppleSmartBattery telemetry; the two measure at different points, so System Power − Hardware Power includes display, storage, peripherals and board/power-conversion losses that are not inside the SoC package."))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            // Software power: kernel per-process energy counters when readable
-            // (current user's processes only), otherwise the CPU-share estimate.
-            if let software = monitor.softwarePower {
-                DetailSubheading(String(localized: "Software Power"))
-                if software.source == .measured, let watts = software.watts {
-                    DetailRow(
-                        label: String(localized: "Attributed Software Power"),
-                        value: String(format: "%.1f W", watts),
-                        highlight: true
-                    )
-                }
-                DetailRow(
-                    label: String(localized: "Software Power Source"),
-                    value: software.source == .measured
-                        ? String(localized: "Measured (per-process energy counters)")
-                        : String(localized: "Estimated (CPU share × system power)")
-                )
-                Text(software.source == .measured
-                    ? String(localized: "Measured from the kernel's per-process CPU energy counters. Only processes owned by the current user are readable without root; system and other users' processes are not included. GPU energy is not attributed per process.")
-                    : String(localized: "Estimated from each process's CPU share of system power. Not official per-app watts."))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
             // Difference Power = Hardware Power − Software Power (measured
             // figures only). Shown only when both sides are live measurements.
             if let difference = PowerAttribution.differenceW(
-                hardwareW: monitor.hardwarePower?.totalW,
+                hardwareW: monitor.effectiveHardwarePower?.totalW,
                 software: monitor.softwarePower
             ) {
                 DetailSubheading(String(localized: "Difference Power"))

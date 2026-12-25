@@ -17,6 +17,9 @@ import Darwin
 enum HardwarePowerSource: Equatable {
     case clpc
     case energyModel
+    /// Experimental root mode: `/usr/bin/powermetrics -f plist` (combined,
+    /// CPU, GPU, ANE in milliwatts). Never used for the rootless path.
+    case powermetricsRoot
 }
 
 /// One interval's hardware power breakdown, in watts, measured from the

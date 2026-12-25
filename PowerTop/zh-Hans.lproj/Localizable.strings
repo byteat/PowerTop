@@ -62,7 +62,6 @@
 "Charger Output Voltage" = "充电器输出电压";
 "Charger Output Current" = "充电器输出电流";
 "Estimation Mode — telemetry unavailable" = "估算模式 — 遥测数据不可用";
-"Remaining Capacity" = "剩余容量";
 "Est. Time to Empty" = "预计剩余时间";
 "Est. Time to Full" = "预计充满时间";
 "Est. Time to %d%%" = "预计充至 %d%%";
@@ -80,17 +79,12 @@
 "Capacity" = "容量";
 "Charging & Care" = "充电与保养";
 "Live Readings" = "实时读数";
-"Capacity Details" = "容量详情";
-"Electrical Readings" = "电气读数";
 "—" = "—";
 "Status & Alerts" = "状态与告警";
 "Design Capacity" = "设计电量";
 "Current Full Charge" = "当前满充电量";
 "Calibrated Full Charge" = "系统标定满电量";
 "Remaining Charge" = "剩余电量";
-"Full Charge Capacity" = "当前满充容量";
-"Nominal Full Charge Capacity" = "标称满充容量";
-"design life" = "设计寿命";
 "Discharging" = "放电";
 "Charging" = "充电";
 "Idle" = "空闲";
@@ -117,15 +111,12 @@
 "Series group Qmax is the parallel pair's estimated full-charge capacity (mAh), not derived from cell currents." = "串联组 Qmax 是并联对的满充容量估计（mAh），与下方瞬时电流无关。";
 "Qmax %d mAh" = "Qmax %d mAh";
 "Instantaneous current per parallel cell; unequal split within a group is normal." = "各并联节的瞬时电流；同组内两节电流不均是正常现象。";
-"Cell Balance" = "电芯均衡";
 "Series Voltage Balance" = "串联组电压均衡";
 "Parallel Current Balance" = "并联节电流均衡";
 "%d mA max within-group spread — %@" = "组内最大电流差 %d mA — %@";
 "%d mV spread — %@" = "压差 %d mV — %@";
 "Fair" = "一般";
 "Worth Checking" = "建议关注";
-"Cell %d Voltage" = "电芯 %d 电压";
-"Cell %d Full Charge Capacity" = "电芯 %d 满充容量";
 "Optimized Charging Range" = "优化充电保持范围";
 
 // Detail - Charging
@@ -133,7 +124,6 @@
 "Cell Charging Voltage" = "电芯充电电压";
 "Charging Current" = "充电电流";
 "Max Charging Voltage Limit" = "最大充电电压限制";
-"None" = "无";
 
 // Detail - Lifetime
 "Lifetime Statistics" = "生命周期统计";
@@ -155,7 +145,6 @@
 "Device Information" = "设备信息";
 "Battery Serial Number" = "电池序列号";
 "Battery Management Chip" = "电池管理芯片";
-"Device info is shown locally only and is not uploaded." = "设备信息仅在本地显示，不会上传。";
 
 // Detail - Footer
 "Updated at %@" = "更新于 %@";
@@ -174,11 +163,6 @@
 "Open Battery Settings…" = "打开电池设置…";
 "Capacity (mAh)" = "容量（mAh）";
 "Energy (Wh)" = "能量（Wh）";
-"Design Total" = "设计总能量";
-"Full Charge Total" = "满电总能量";
-"Current Total" = "当前总能量";
-"Top 5 Power Users" = "耗电最高的 5 个 App";
-"Estimated from CPU share × system power. Not official per-app watts." = "由 CPU 占比 × 系统功率估算，非 Apple 官方每 App 瓦数。";
 "Sampling…" = "采样中…";
 
 // Hardware & software power
@@ -190,22 +174,8 @@
 "Efficiency cores" = "能效核（E）";
 "Performance cores" = "性能核（P）";
 "DCS (memory controller)" = "DCS（内存控制器）";
-"Hardware Power (measured)" = "硬件功耗（实测）";
-"Telemetry Source" = "遥测来源";
-"AppleCLPC energy counters (IOReport)" = "AppleCLPC 能耗计数器（IOReport）";
 "IOReport Energy Model" = "IOReport Energy Model";
 "Measured · AppleCLPC energy counters (IOReport, rootless)." = "实测 · AppleCLPC 能耗计数器（IOReport，免 root）。";
-"Measured · IOReport Energy Model." = "实测 · IOReport Energy Model。";
-"Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded)." = "实测：内核每进程能耗计数器，已归属 %.1f W（仅当前用户进程；系统与其他用户进程需 root，未计入）。";
-"Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded)." = "实测：内核每进程能耗计数器（仅当前用户进程；系统与其他用户进程需 root，未计入）。";
-"Battery side reports %.1f W, hardware telemetry %.1f W (difference %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only; display, storage and peripherals are not included." = "电池侧系统功耗 %.1f W，硬件遥测 %.1f W（差值 %.1f W）：两者测量点不同——电池侧为整机负载，硬件遥测仅 SoC 封装，显示、存储与外设等不在封装内。";
-"Hardware telemetry is measured from IOReport energy counters. The battery-side System Power above comes from AppleSmartBattery telemetry; the two measure at different points, so the difference includes display, storage and peripherals that are not inside the SoC package." = "硬件遥测来自 IOReport 能耗计数器；上方电池侧系统功耗来自 AppleSmartBattery 遥测。两者测量点不同，差值包含显示、存储与外设等不在 SoC 封装内的功耗。";
-"Software Power Source" = "软件功耗来源";
-"Attributed Software Power" = "已归属软件功耗";
-"Measured (per-process energy counters)" = "实测（每进程能耗计数器）";
-"Estimated (CPU share × system power)" = "估算（CPU 占比 × 系统功率）";
-"Measured from the kernel's per-process CPU energy counters. Only processes owned by the current user are readable without root; system and other users' processes are not included. GPU energy is not attributed per process." = "实测自内核每进程 CPU 能耗计数器；免 root 仅可读当前用户进程，系统与其他用户进程未计入；GPU 能耗不按进程归属。";
-"Estimated from each process's CPU share of system power. Not official per-app watts." = "按各进程 CPU 占系统功率的比例估算，非 Apple 官方每 App 瓦数。";
 
 // Difference power & popover notes
 "Difference Power" = "差值功耗";
@@ -217,5 +187,28 @@
 "Battery side reports %.1f W, hardware telemetry %.1f W (gap %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only, so display, storage, peripherals and board/power-conversion losses are outside it." = "电池侧系统功耗 %.1f W，硬件遥测 %.1f W（差值 %.1f W）：两者测量点不同——电池侧为整机负载，硬件遥测仅 SoC 封装，因此屏幕、存储、外设以及主板/电源转换损耗都在封装之外。";
 "Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process)." = "实测：内核每进程能耗计数器，已归属 %.1f W（仅当前用户进程；系统与其他用户进程需 root，未计入；GPU 能耗不按进程归属）。";
 "Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process)." = "实测：内核每进程能耗计数器（仅当前用户进程；系统与其他用户进程需 root，未计入；GPU 能耗不按进程归属）。";
-"Hardware telemetry is measured from IOReport energy counters. The battery-side System Power above comes from AppleSmartBattery telemetry; the two measure at different points, so System Power − Hardware Power includes display, storage, peripherals and board/power-conversion losses that are not inside the SoC package." = "硬件遥测来自 IOReport 能耗计数器；上方电池侧系统功耗来自 AppleSmartBattery 遥测。两者测量点不同，因此 系统功耗 − 硬件功耗 包含屏幕、存储、外设以及不在 SoC 封装内的主板/电源转换损耗。";
 "Difference Power = Hardware Power − Software Power: the part of the SoC package not attributed to the current user's processes — kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences." = "差值功耗 = 硬件功耗 − 软件功耗：SoC 封装中未归属到当前用户进程的部分——内核与系统守护进程、无权限读取的其他用户进程（免 root 不可读）、每进程 CPU 计数器不归属的 GPU/ANE/DRAM/DCS 单元，以及采样时间窗差异。";
+
+// v1.5.2 - four-colour power rows, moved notes & experimental root mode
+"%.0f%% active" = "%.0f%% 活跃";
+"Administrator authorization was cancelled. High-Precision mode stays off and rootless readings are unchanged." = "已取消管理员授权，高精度模式保持关闭，免 root 读数不受影响。";
+"Current-user CPU energy measured by kernel counters: %.1f W." = "当前用户 CPU 能耗（内核计数器实测）：%.1f W。";
+"Efficiency cluster (%@)" = "能效核集群（%@）";
+"Enabled · waiting for the first root sample…" = "已启用 · 等待首个 root 采样…";
+"High-Precision Energy (Experimental)" = "高精度能耗（实验性）";
+"High-Precision Energy (root, experimental)" = "高精度能耗（需要 root，实验性）";
+"High-Precision mode · root measured (powermetrics, experimental)" = "高精度模式 · root 实测（powermetrics，实验性）";
+"Installing the helper… Enter your administrator password in the system dialog." = "正在安装 helper… 请在系统弹窗中输入管理员密码。";
+"Measured counters unavailable — estimated from CPU share × system power. Not official per-app watts." = "实测计数器不可用——按 CPU 占比 × 系统功率估算，非 Apple 官方每 App 瓦数。";
+"Measured · IOReport Energy Model (used when AppleCLPC is unavailable)." = "实测 · IOReport Energy Model（AppleCLPC 不可用时使用）。";
+"Measured · root powermetrics (experimental). Combined power = CPU + GPU + ANE." = "实测 · root powermetrics（实验性）。组合功耗 = CPU + GPU + ANE。";
+"Performance cluster (%@)" = "性能核集群（%@）";
+"Removing the helper… Enter your administrator password in the system dialog." = "正在卸载 helper… 请在系统弹窗中输入管理员密码。";
+"Rootless telemetry: %@." = "免 root 遥测：%@。";
+"Running · root powermetrics (experimental). Turn off to remove the helper and return to rootless readings." = "运行中 · root powermetrics（实验性）。关闭即可卸载 helper 并回退免 root 读数。";
+"Root Energy Impact Top 5 (experimental)" = "root Energy Impact Top 5（实验性）";
+"The helper could not be installed or removed: %@. Rootless readings are unchanged." = "无法安装或卸载 helper：%@。免 root 读数不受影响。";
+"When on, PowerTop installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when PowerTop quits." = "开启后，PowerTop 会安装一个最小的 root LaunchDaemon，每秒运行一次 powermetrics，只写入 /Library/Application Support/PowerTop。它补充 CPU / GPU / ANE / 组合功耗与每进程 Energy Impact（含 GPU 时间与唤醒）。本机 powermetrics 不提供 DRAM/DCS 功耗或 E/P 分核瓦数，Energy Impact 是综合评分而非瓦数。关闭开关会卸载该 daemon 及其文件并回退到免 root 读数；退出 PowerTop 时 helper 自动停止。";
+"powermetrics does not report DRAM / DCS power or per-cluster E/P watts on this Mac." = "本机 powermetrics 不提供 DRAM / DCS 功耗，也不提供 E/P 分核瓦数。";
+"root measured (powermetrics tasks, experimental): EI = Energy Impact, a composite score covering CPU, GPU time and wakeups — not watts. The watt figure is an estimate: each task's share of Energy Impact × SoC combined power, covering every process root can see." = "root 实测（powermetrics tasks，实验性）：EI = Energy Impact，覆盖 CPU、GPU 时间与唤醒的综合评分，不是瓦数。右侧瓦数只是估算：按各任务 Energy Impact 占比分摊 SoC 组合功耗，覆盖 root 可见的全部进程。";
+"root measured · powermetrics (experimental; CPU/GPU/ANE, no DRAM/DCS)" = "root 实测 · powermetrics（实验性；CPU/GPU/ANE，不含 DRAM/DCS）";
