@@ -23,7 +23,6 @@
 "Battery Supplement" = "Battery Supplement";
 
 // Metrics
-"System Power" = "System Power";
 "AC Adapter Output" = "AC Adapter Output";
 "Charger Spec" = "Charger Spec";
 "Data Source" = "Data Source";
@@ -70,7 +69,6 @@
 "macOS setting" = "macOS setting";
 "Optimized Charging" = "Optimized Charging";
 "Estimated from remaining energy and smoothed power (macOS no longer provides this)." = "Estimated from remaining energy and smoothed power (macOS no longer provides this).";
-"Average System Power" = "Average System Power";
 "Manufacture Date" = "Manufacture Date";
 
 // Detail - Battery Health
@@ -169,40 +167,22 @@
 "Hardware Power" = "Hardware Power";
 "Software Power" = "Software Power";
 "Software Power Top 5" = "Software Power Top 5";
-"Hardware Telemetry Total" = "Hardware Telemetry Total";
-"SoC Package" = "SoC Package";
 "Efficiency cores" = "Efficiency cores";
 "Performance cores" = "Performance cores";
 "DCS (memory controller)" = "DCS (memory controller)";
 "IOReport Energy Model" = "IOReport Energy Model";
-"Measured · AppleCLPC energy counters (IOReport, rootless)." = "Measured · AppleCLPC energy counters (IOReport, rootless).";
 
 // Difference power & popover notes
 "Difference Power" = "Difference Power";
-"Whole-machine load; above hardware by display, storage, peripherals, etc." = "Whole-machine load; above hardware by display, storage, peripherals, etc.";
-"Measured SoC package (CPU/GPU/ANE/DRAM, etc.)" = "Measured SoC package (CPU/GPU/ANE/DRAM, etc.)";
-"CPU energy attributed to the current user's processes" = "CPU energy attributed to the current user's processes";
-"Hardware not attributed to processes (kernel, other users, GPU, etc.)" = "Hardware not attributed to processes (kernel, other users, GPU, etc.)";
-"Difference Power is the part of hardware power not attributed to the current user's processes: kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences." = "Difference Power is the part of hardware power not attributed to the current user's processes: kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences.";
-"Battery side reports %.1f W, hardware telemetry %.1f W (gap %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only, so display, storage, peripherals and board/power-conversion losses are outside it." = "Battery side reports %.1f W, hardware telemetry %.1f W (gap %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only, so display, storage, peripherals and board/power-conversion losses are outside it.";
-"Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process)." = "Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process).";
-"Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process)." = "Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process).";
-"Difference Power = Hardware Power − Software Power: the part of the SoC package not attributed to the current user's processes — kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences." = "Difference Power = Hardware Power − Software Power: the part of the SoC package not attributed to the current user's processes — kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences.";
 
 // v1.5.2 - four-colour power rows, moved notes & experimental root mode
 "%.0f%% active" = "%.0f%% active";
 "Administrator authorization was cancelled. High-Precision mode stays off and rootless readings are unchanged." = "Administrator authorization was cancelled. High-Precision mode stays off and rootless readings are unchanged.";
 "Current-user CPU energy measured by kernel counters: %.1f W." = "Current-user CPU energy measured by kernel counters: %.1f W.";
-"Efficiency cluster (%@)" = "Efficiency cluster (%@)";
 "Enabled · waiting for the first root sample…" = "Enabled · waiting for the first root sample…";
 "High-Precision Energy (Experimental)" = "High-Precision Energy (Experimental)";
 "High-Precision Energy (root, experimental)" = "High-Precision Energy (root, experimental)";
-"High-Precision mode · root measured (powermetrics, experimental)" = "High-Precision mode · root measured (powermetrics, experimental)";
 "Installing the helper… Enter your administrator password in the system dialog." = "Installing the helper… Enter your administrator password in the system dialog.";
-"Measured counters unavailable — estimated from CPU share × system power. Not official per-app watts." = "Measured counters unavailable — estimated from CPU share × system power. Not official per-app watts.";
-"Measured · IOReport Energy Model (used when AppleCLPC is unavailable)." = "Measured · IOReport Energy Model (used when AppleCLPC is unavailable).";
-"Measured · root powermetrics (experimental). Combined power = CPU + GPU + ANE." = "Measured · root powermetrics (experimental). Combined power = CPU + GPU + ANE.";
-"Performance cluster (%@)" = "Performance cluster (%@)";
 "Removing the helper… Enter your administrator password in the system dialog." = "Removing the helper… Enter your administrator password in the system dialog.";
 "Rootless telemetry: %@." = "Rootless telemetry: %@.";
 "Running · root powermetrics (experimental). Turn off to remove the helper and return to rootless readings." = "Running · root powermetrics (experimental). Turn off to remove the helper and return to rootless readings.";
@@ -212,3 +192,18 @@
 "powermetrics does not report DRAM / DCS power or per-cluster E/P watts on this Mac." = "powermetrics does not report DRAM / DCS power or per-cluster E/P watts on this Mac.";
 "root measured (powermetrics tasks, experimental): EI = Energy Impact, a composite score covering CPU, GPU time and wakeups — not watts. The watt figure is an estimate: each task's share of Energy Impact × SoC combined power, covering every process root can see." = "root measured (powermetrics tasks, experimental): EI = Energy Impact, a composite score covering CPU, GPU time and wakeups — not watts. The watt figure is an estimate: each task's share of Energy Impact × SoC combined power, covering every process root can see.";
 "root measured · powermetrics (experimental; CPU/GPU/ANE, no DRAM/DCS)" = "root measured · powermetrics (experimental; CPU/GPU/ANE, no DRAM/DCS)";
+
+// v1.5.3 - Whole-Machine Load hierarchy, child items and renamed copy
+"Whole-Machine Load" = "Whole-Machine Load";
+"Average Whole-Machine Load" = "Average Whole-Machine Load";
+"Composition" = "Composition";
+"Estimated" = "Estimated";
+"Battery-side telemetry of the whole machine. The gap to Hardware Power is a measurement-point difference: display, storage, peripherals and board/power-conversion losses sit outside the SoC package." = "Battery-side telemetry of the whole machine. The gap to Hardware Power is a measurement-point difference: display, storage, peripherals and board/power-conversion losses sit outside the SoC package.";
+"Measured · AppleCLPC energy counters (IOReport, rootless): SoC package CPU / GPU / ANE / DRAM / DCS." = "Measured · AppleCLPC energy counters (IOReport, rootless): SoC package CPU / GPU / ANE / DRAM / DCS.";
+"Measured · IOReport Energy Model (older macOS fallback): SoC package CPU / GPU / ANE / DRAM / DCS." = "Measured · IOReport Energy Model (older macOS fallback): SoC package CPU / GPU / ANE / DRAM / DCS.";
+"Measured · kernel per-process energy counters: CPU energy of the current user's processes only; GPU is not attributed per process, and system / other users' processes need root and are excluded." = "Measured · kernel per-process energy counters: CPU energy of the current user's processes only; GPU is not attributed per process, and system / other users' processes need root and are excluded.";
+"Measured counters unavailable — estimated from CPU share × whole-machine load. Not official per-app watts." = "Measured counters unavailable — estimated from CPU share × whole-machine load. Not official per-app watts.";
+"Hardware Power − Software Power: hardware power not attributed to the current user's processes — kernel and system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences." = "Hardware Power − Software Power: hardware power not attributed to the current user's processes — kernel and system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences.";
+"Measured · kernel per-process CPU energy (current-user processes only; no GPU) — total %.1f W." = "Measured · kernel per-process CPU energy (current-user processes only; no GPU) — total %.1f W.";
+"Measured · kernel per-process CPU energy (current-user processes only; no GPU)." = "Measured · kernel per-process CPU energy (current-user processes only; no GPU).";
+"Estimated · CPU share × whole-machine load (not official per-app watts)." = "Estimated · CPU share × whole-machine load (not official per-app watts).";

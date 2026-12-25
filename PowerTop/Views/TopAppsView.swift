@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// Hover panel for the power rows: hardware telemetry breakdown, the root
-/// experimental Energy Impact list (when enabled) and the top software power
-/// users.
+/// Hover panel opened from the Whole-Machine Load row.
+///
+/// Hierarchy: the parent row is Whole-Machine Load (battery-side telemetry,
+/// blue). Hardware Power (green), Software Power (indigo) and Difference Power
+/// (purple) are its subordinate breakdown, indented under a connector line.
 ///
 /// Hardware: IOReport energy counters (AppleCLPC on macOS 27+, Energy Model
 /// otherwise) — measured watts per rail and the SoC package total. With the
@@ -13,12 +15,12 @@ import SwiftUI
 /// Software: kernel per-process energy counters (`ri_energy_nj`), measured for
 /// the current user's processes only; system and other users' processes need
 /// root and are excluded. When those counters are unavailable the list falls
-/// back to the old estimate (CPU share × system power) and says so. Neither
-/// mode is official per-app wattage from Apple, and the measured figure covers
-/// CPU energy only (no GPU attribution). The root mode adds a separate
-/// `powermetrics tasks` list whose Energy Impact covers CPU, GPU time and
-/// wakeups; it is a composite score, not watts, and the watt column shown there
-/// is an estimate by share of SoC combined power.
+/// back to the old estimate (CPU share × whole-machine load) and says so.
+/// Neither mode is official per-app wattage from Apple, and the measured
+/// figure covers CPU energy only (no GPU attribution). The root mode adds a
+/// separate `powermetrics tasks` list whose Energy Impact covers CPU, GPU time
+/// and wakeups; it is a composite score, not watts, and the watt column shown
+/// there is an estimate by share of SoC combined power.
 struct TopAppsView: View {
     let monitor: PowerMonitor
     @ObservedObject private var sampler: ProcessPowerSampler
@@ -31,6 +33,14 @@ struct TopAppsView: View {
     private var hasRootTasks: Bool {
         if let root = monitor.rootReading, monitor.rootReadingFresh, !root.tasks.isEmpty { return true }
         return false
+    }
+
+    private var hardware: HardwarePowerReading? {
+        monitor.effectiveHardwarePower
+    }
+
+    private var differencePowerW: Double? {
+        PowerAttribution.differenceW(hardwareW: hardware?.totalW, software: sampler.softwarePower)
     }
 
     var body: some View {
@@ -48,59 +58,127 @@ struct TopAppsView: View {
     }
 
     private var panelContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let hardware = monitor.effectiveHardwarePower, hardware.hasAnyValue {
-                hardwareSection(hardware)
-            }
+        VStack(alignment: .leading, spacing: 14) {
+            loadSection
             if let root = monitor.rootReading, monitor.rootReadingFresh, !root.tasks.isEmpty {
                 rootTasksSection(root)
             }
-            softwareSection
+            softwareTopSection
             Spacer(minLength: 0)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Hardware
+    // MARK: - Whole-Machine Load and its breakdown
 
     @ViewBuilder
-    private func hardwareSection(_ hardware: HardwarePowerReading) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionHeader(icon: "cpu", color: .green, title: String(localized: "Hardware Power"))
+    private var loadSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Parent: whole-machine load, battery-side telemetry (blue).
+            PowerRowView(
+                icon: "desktopcomputer",
+                iconColor: PowerAccent.system.tint,
+                label: String(localized: "Whole-Machine Load"),
+                value: String(format: "%.1f W", monitor.currentData.systemPowerW),
+                note: String(localized: "Battery-side telemetry of the whole machine. The gap to Hardware Power is a measurement-point difference: display, storage, peripherals and board/power-conversion losses sit outside the SoC package."),
+                emphasized: true,
+                accent: .system,
+                noteLineLimit: nil
+            )
+            .padding(.vertical, 7)
+            .padding(.horizontal, 10)
+            .background(Capsule().fill(PowerAccent.system.fill))
 
-            Text(hardwareSourceNote(hardware))
-                .font(.system(size: 10))
-                .foregroundStyle(.tertiary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, PowerLayout.sectionTextIndent)
+            // Subordinate breakdown: indented one level with a thin vertical
+            // connector, so the three rows read as parts of the load above.
+            VStack(alignment: .leading, spacing: 8) {
+                Text(String(localized: "Composition"))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 2)
 
-            VStack(alignment: .leading, spacing: 0) {
-                if let total = hardware.totalW {
-                    metricRow(
-                        hardware.packageW != nil
-                            ? String(localized: "SoC Package")
-                            : String(localized: "Hardware Telemetry Total"),
-                        total,
-                        emphasis: true
+                if let hardware, let total = hardware.totalW {
+                    childCapsule(
+                        icon: "cpu",
+                        accent: .hardware,
+                        label: String(localized: "Hardware Power"),
+                        value: String(format: "%.1f W", total),
+                        note: hardwareNote(hardware)
+                    )
+                    hardwareDetails(hardware)
+                }
+
+                softwareChild
+
+                if let difference = differencePowerW {
+                    childCapsule(
+                        icon: "plus.forwardslash.minus",
+                        accent: .difference,
+                        label: String(localized: "Difference Power"),
+                        value: String(format: "%.1f W", difference),
+                        note: String(localized: "Hardware Power − Software Power: hardware power not attributed to the current user's processes — kernel and system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences.")
                     )
                 }
-                if let cpu = hardware.cpuW {
-                    metricRow("CPU", cpu)
-                    if let efficiency = hardware.efficiencyW {
-                        metricRow(String(localized: "Efficiency cores"), efficiency)
-                    }
-                    if let performance = hardware.performanceW {
-                        metricRow(String(localized: "Performance cores"), performance)
-                    }
-                }
-                if let gpu = hardware.gpuW { metricRow("GPU", gpu) }
-                if let ane = hardware.aneW { metricRow("ANE", ane) }
-                if let dram = hardware.dramW { metricRow("DRAM", dram) }
-                if let dcs = hardware.dcsW { metricRow(String(localized: "DCS (memory controller)"), dcs) }
             }
+            .padding(.leading, 16)
+            .overlay(alignment: .topLeading) {
+                Capsule()
+                    .fill(Color.secondary.opacity(0.30))
+                    .frame(width: 1.5)
+            }
+        }
+    }
 
-            if hardware.source == .powermetricsRoot, let root = monitor.rootReading, monitor.rootReadingFresh {
+    private func childCapsule(icon: String, accent: PowerAccent, label: String, value: String, note: String) -> some View {
+        PowerRowView(
+            icon: icon,
+            iconColor: accent.tint,
+            label: label,
+            value: value,
+            note: note,
+            emphasized: true,
+            accent: accent,
+            noteLineLimit: nil
+        )
+        .padding(.vertical, 7)
+        .padding(.horizontal, 10)
+        .background(Capsule().fill(accent.fill))
+    }
+
+    private func hardwareNote(_ hardware: HardwarePowerReading) -> String {
+        switch hardware.source {
+        case .clpc:
+            return String(localized: "Measured · AppleCLPC energy counters (IOReport, rootless): SoC package CPU / GPU / ANE / DRAM / DCS.")
+        case .energyModel:
+            return String(localized: "Measured · IOReport Energy Model (older macOS fallback): SoC package CPU / GPU / ANE / DRAM / DCS.")
+        case .powermetricsRoot:
+            return String(localized: "root measured · powermetrics (experimental; CPU/GPU/ANE, no DRAM/DCS)")
+        }
+    }
+
+    @ViewBuilder
+    private func hardwareDetails(_ hardware: HardwarePowerReading) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let cpu = hardware.cpuW {
+                railRow("CPU", cpu)
+                if let efficiency = hardware.efficiencyW {
+                    railRow(String(localized: "Efficiency cores"), efficiency)
+                }
+                if let performance = hardware.performanceW {
+                    railRow(String(localized: "Performance cores"), performance)
+                }
+            }
+            if let gpu = hardware.gpuW { railRow("GPU", gpu) }
+            if let ane = hardware.aneW { railRow("ANE", ane) }
+            if let dram = hardware.dramW { railRow("DRAM", dram) }
+            if let dcs = hardware.dcsW { railRow(String(localized: "DCS (memory controller)"), dcs) }
+        }
+        .padding(.leading, 52)
+        .padding(.trailing, 10)
+
+        if hardware.source == .powermetricsRoot, let root = monitor.rootReading, monitor.rootReadingFresh {
+            VStack(alignment: .leading, spacing: 3) {
                 ForEach(root.clusters) { cluster in
                     infoRow(clusterTitle(cluster), clusterValue(cluster))
                 }
@@ -108,7 +186,6 @@ struct TopAppsView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, PowerLayout.sectionTextIndent)
                 if let rootless = monitor.hardwarePower, rootless.source != .powermetricsRoot {
                     let parts = rootlessDramParts(rootless)
                     if !parts.isEmpty {
@@ -116,60 +193,11 @@ struct TopAppsView: View {
                             .font(.system(size: 10))
                             .foregroundStyle(.tertiary)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.leading, PowerLayout.sectionTextIndent)
                     }
                 }
             }
-
-            if let difference = differencePowerW(hardware) {
-                HStack(spacing: 8) {
-                    Text(String(localized: "Difference Power"))
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(PowerAccent.difference.tint)
-                        .lineLimit(1)
-                    Spacer(minLength: 6)
-                    Text(String(format: "%.1f W", difference))
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(PowerAccent.difference.tint)
-                        .frame(minWidth: 58, alignment: .trailing)
-                }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 6).fill(PowerAccent.difference.fill))
-                .padding(.leading, PowerLayout.sectionTextIndent - 6)
-
-                Text(String(localized: "Difference Power is the part of hardware power not attributed to the current user's processes: kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences."))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, PowerLayout.sectionTextIndent)
-            }
-
-            if let total = hardware.totalW, monitor.isDataAvailable {
-                let battery = monitor.currentData.systemPowerW
-                Text(String(
-                    format: String(localized: "Battery side reports %.1f W, hardware telemetry %.1f W (gap %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only, so display, storage, peripherals and board/power-conversion losses are outside it."),
-                    battery,
-                    total,
-                    abs(battery - total)
-                ))
-                .font(.system(size: 10))
-                .foregroundStyle(.tertiary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, PowerLayout.sectionTextIndent)
-            }
-        }
-    }
-
-    private func hardwareSourceNote(_ hardware: HardwarePowerReading) -> String {
-        switch hardware.source {
-        case .clpc:
-            return String(localized: "Measured · AppleCLPC energy counters (IOReport, rootless).")
-        case .energyModel:
-            return String(localized: "Measured · IOReport Energy Model (used when AppleCLPC is unavailable).")
-        case .powermetricsRoot:
-            return String(localized: "Measured · root powermetrics (experimental). Combined power = CPU + GPU + ANE.")
+            .padding(.leading, 52)
+            .padding(.trailing, 8)
         }
     }
 
@@ -180,21 +208,43 @@ struct TopAppsView: View {
         return parts
     }
 
-    private func clusterTitle(_ cluster: RootClusterInfo) -> String {
-        if cluster.isEfficiency {
-            return String(format: String(localized: "Efficiency cluster (%@)"), cluster.name)
+    @ViewBuilder
+    private var softwareChild: some View {
+        if let reading = sampler.softwarePower {
+            if reading.source == .measured, let watts = reading.watts {
+                childCapsule(
+                    icon: "square.stack.3d.up.fill",
+                    accent: .software,
+                    label: String(localized: "Software Power"),
+                    value: String(format: "%.1f W", watts),
+                    note: String(localized: "Measured · kernel per-process energy counters: CPU energy of the current user's processes only; GPU is not attributed per process, and system / other users' processes need root and are excluded.")
+                )
+            } else {
+                childCapsule(
+                    icon: "square.stack.3d.up.fill",
+                    accent: .software,
+                    label: String(localized: "Software Power"),
+                    value: String(localized: "Estimated"),
+                    note: String(localized: "Measured counters unavailable — estimated from CPU share × whole-machine load. Not official per-app watts.")
+                )
+            }
         }
-        if cluster.isPerformance {
-            return String(format: String(localized: "Performance cluster (%@)"), cluster.name)
-        }
-        return cluster.name
     }
 
-    private func clusterValue(_ cluster: RootClusterInfo) -> String {
-        var parts: [String] = []
-        if let freq = cluster.freqMHz { parts.append(String(format: "%.0f MHz", freq)) }
-        if let active = cluster.activeRatio { parts.append(String(format: String(localized: "%.0f%% active"), active * 100)) }
-        return parts.isEmpty ? "—" : parts.joined(separator: " · ")
+    private func railRow(_ name: String, _ watts: Double) -> some View {
+        HStack(spacing: 8) {
+            Text(name)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 6)
+            Text(String(format: "%.1f W", watts))
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 58, alignment: .trailing)
+        }
+        .padding(.vertical, 2)
     }
 
     private func infoRow(_ name: String, _ value: String) -> some View {
@@ -203,21 +253,30 @@ struct TopAppsView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.9)
             Spacer(minLength: 6)
             Text(value)
                 .font(.system(size: 11))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
         }
         .padding(.vertical, 2)
-        .padding(.leading, PowerLayout.sectionTextIndent)
     }
 
-    /// Hardware minus software (measured figures only). nil when either side
-    /// is unavailable, so the panel never shows a fabricated 0 W.
-    private func differencePowerW(_ hardware: HardwarePowerReading) -> Double? {
-        PowerAttribution.differenceW(hardwareW: hardware.totalW, software: sampler.softwarePower)
+    private func clusterTitle(_ cluster: RootClusterInfo) -> String {
+        // Raw powermetrics cluster names (E-Cluster / P-Cluster): concise and
+        // never truncated in the indented detail rows.
+        cluster.name
+    }
+
+    private func clusterValue(_ cluster: RootClusterInfo) -> String {
+        var parts: [String] = []
+        if let freq = cluster.freqMHz { parts.append(String(format: "%.0f MHz", freq)) }
+        if let active = cluster.activeRatio { parts.append(String(format: String(localized: "%.0f%% active"), active * 100)) }
+        return parts.isEmpty ? "—" : parts.joined(separator: " · ")
     }
 
     // MARK: - Root Energy Impact (experimental)
@@ -273,14 +332,14 @@ struct TopAppsView: View {
         return parts.joined(separator: " · ")
     }
 
-    // MARK: - Software
+    // MARK: - Software Power Top 5
 
     @ViewBuilder
-    private var softwareSection: some View {
+    private var softwareTopSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionHeader(icon: "bolt.fill", color: .orange, title: String(localized: "Software Power Top 5"))
+            sectionHeader(icon: "bolt.fill", color: PowerAccent.software.tint, title: String(localized: "Software Power Top 5"))
 
-            Text(softwareNote)
+            Text(softwareTopNote)
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -308,7 +367,7 @@ struct TopAppsView: View {
                         Text(String(format: "%.1f W", app.estimatedWatts))
                             .font(.system(size: 12, weight: .medium, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(PowerAccent.software.tint)
                             .frame(width: 58, alignment: .trailing)
                     }
                     .padding(.vertical, 3)
@@ -318,17 +377,17 @@ struct TopAppsView: View {
         }
     }
 
-    private var softwareNote: String {
+    private var softwareTopNote: String {
         if let reading = sampler.softwarePower, reading.source == .measured {
             if let watts = reading.watts {
                 return String(
-                    format: String(localized: "Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process)."),
+                    format: String(localized: "Measured · kernel per-process CPU energy (current-user processes only; no GPU) — total %.1f W."),
                     watts
                 )
             }
-            return String(localized: "Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process).")
+            return String(localized: "Measured · kernel per-process CPU energy (current-user processes only; no GPU).")
         }
-        return String(localized: "Measured counters unavailable — estimated from CPU share × system power. Not official per-app watts.")
+        return String(localized: "Estimated · CPU share × whole-machine load (not official per-app watts).")
     }
 
     // MARK: - Building blocks
@@ -342,22 +401,5 @@ struct TopAppsView: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private func metricRow(_ name: String, _ watts: Double, emphasis: Bool = false) -> some View {
-        HStack(spacing: 8) {
-            Text(name)
-                .font(.system(size: 12))
-                .foregroundStyle(emphasis ? .primary : .secondary)
-                .lineLimit(1)
-            Spacer(minLength: 6)
-            Text(String(format: "%.1f W", watts))
-                .font(.system(size: 12, weight: emphasis ? .semibold : .medium, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(emphasis ? .primary : .secondary)
-                .frame(minWidth: 58, alignment: .trailing)
-        }
-        .padding(.vertical, 3)
-        .padding(.leading, PowerLayout.sectionTextIndent)
     }
 }

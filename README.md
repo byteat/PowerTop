@@ -5,7 +5,7 @@
 A clean, lightweight menu bar app that shows you exactly how much power your MacBook is using.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.2-blue" />
+  <img src="https://img.shields.io/badge/version-1.5.3-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -23,7 +23,7 @@ It gives you clear, real-time power information directly in the menu bar and a s
 
 - **Optional menu bar wattage** — Show live power like `23W` right in the menu bar when you want it.
 - **Power flow diagram** — See at a glance whether power is coming from the charger, the battery, or both at the same time.
-- **Instant power numbers** — System power, charger output, and battery charge or discharge rate.
+- **Instant power numbers** — Whole-machine load, charger output, and battery charge or discharge rate.
 - **Charger load** — Know your adapter's wattage and how much of it is being used.
 - **Battery overview** — Quick view of battery level, health, temperature, and cycle count.
 - **Estimated battery time** — Time to empty or full in the popover and detail view; respects macOS charge limits (80/85/90/95%) and third-party apps like AlDente.
@@ -31,9 +31,9 @@ It gives you clear, real-time power information directly in the menu bar and a s
 - **System battery icon with percentage** — Menu bar icon follows the system's filled battery symbols by charge level and can show the charge percentage.
 - **Low Power Mode aware** — Follows the system Low Power Mode and turns amber while it is on.
 - **Capacity and energy side by side** — Design, full-charge and current capacity in mAh paired with design, full-charge and current energy in Wh on the same row.
-- **Hardware power (measured)** — Reads Apple Silicon energy counters through IOReport without root: the SoC package total plus CPU, GPU, ANE, DRAM and DCS rails, shown next to the battery-side System Power with a note explaining why the two figures differ.
-- **Software power (measured where readable)** — Per-process CPU energy from the kernel's per-process energy counters for the current user's processes, with the top five software power users in the hover panel. System and other users' processes need root and are excluded, and GPU energy is not attributed per process. When the counters are unavailable it falls back to the CPU-share estimate and labels the list as estimated.
-- **Difference Power & four-colour highlighted rows** — The popover shows four highlighted rows with short notes: System Power (whole-machine load), Hardware Power (measured SoC package), Software Power (CPU energy attributed to the current user's processes) and Difference Power = Hardware Power − Software Power. Each row uses its own adaptive accent colour on the icon, label and bold 13 pt rounded value, with a matching tinted capsule: System Power blue, Hardware Power green, Software Power indigo, Difference Power purple; secondary rows stay neutral. The difference is the part of hardware power not attributed to those processes: kernel/system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences. The gap between System Power and Hardware Power is explained separately: whole-machine load vs the SoC package (display, storage, peripherals, board/power-conversion losses).
+- **Hardware power (measured)** — Reads Apple Silicon energy counters through IOReport without root: the SoC package total plus CPU, GPU, ANE, DRAM and DCS rails. In the hover panel it is a subordinate item under the battery-side Whole-Machine Load, with a note explaining why the two figures differ.
+- **Software power (measured where readable)** — Per-process CPU energy from the kernel's per-process energy counters for the current user's processes, shown as a subordinate item under Whole-Machine Load with the top five software power users in the hover panel. System and other users' processes need root and are excluded, and GPU energy is not attributed per process. When the counters are unavailable it falls back to the CPU-share estimate and labels the list as estimated.
+- **Whole-Machine Load with a four-colour breakdown** — The popover keeps a single highlighted row, **Whole-Machine Load** (battery-side telemetry, blue, no note). Its hover panel shows Whole-Machine Load as the parent (blue) and, under a thin connector line, three indented subordinate items: **Hardware Power** (green, measured SoC package from IOReport / AppleCLPC, or root powermetrics), **Software Power** (indigo, measured kernel per-process CPU energy of the current user's processes; GPU excluded; estimated fallback labelled) and **Difference Power** (purple, Hardware Power − Software Power: hardware power not attributed to the current user's processes — kernel/system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences). Each of the four rows colours its icon, label and bold 13 pt rounded value with its own adaptive accent and matching tinted capsule; notes stay secondary. The gap between Whole-Machine Load and Hardware Power is explained as a measurement-point difference: display, storage, peripherals and board/power-conversion losses sit outside the SoC package. Difference Power is hidden (never a fake 0 W) when software is estimated or either side is unavailable.
 - **High-Precision Energy (experimental, root, off by default)** — An optional Settings toggle installs a minimal root LaunchDaemon that runs `powermetrics` every second and writes only to `/Library/Application Support/PowerTop`. It adds root-measured CPU / GPU / ANE / combined power, E/P cluster frequency and active residency, and a per-process Energy Impact Top 5 (composite score including GPU time and wakeups — not watts; the watt column is an estimate by share). Turning it off removes the daemon and its files and falls back to the rootless readings. See the section below for limits and the exact files.
 - **Liquid Glass** — Functional-layer controls use Apple's system Liquid Glass on macOS 26 and later, falling back to a translucent material on older systems.
 - **1-second refresh, instant plug/unplug** — Power readings refresh every second; plugging or unplugging the charger refreshes the display immediately and restarts the 1-second cadence.
@@ -44,16 +44,16 @@ It gives you clear, real-time power information directly in the menu bar and a s
 
 | Figure | Source | Kind |
 |--------|--------|------|
-| System Power (battery side) | `AppleSmartBattery` → `PowerTelemetryData` | Hardware telemetry reported by macOS |
+| Whole-Machine Load (battery side) | `AppleSmartBattery` → `PowerTelemetryData` | Hardware telemetry reported by macOS |
 | Hardware Power / SoC Package + CPU, GPU, ANE, DRAM, DCS | IOReport energy counters: AppleCLPC on macOS 27+, Energy Model otherwise | Measured (cumulative energy delta ÷ elapsed time) |
-| Software Power + Top 5 | `proc_pid_rusage` per-process CPU energy counters | Measured for the current user's processes; falls back to CPU-share × system power (estimated) when unavailable |
+| Software Power + Top 5 | `proc_pid_rusage` per-process CPU energy counters | Measured for the current user's processes; falls back to CPU-share × whole-machine load (estimated) when unavailable |
 | Difference Power | Hardware Power − Software Power (measured figures only) | Derived: hardware power not attributed to the current user's processes |
 | High-Precision Energy (experimental, root) | Root LaunchDaemon → `powermetrics -f plist` every second (`cpu_power`, `gpu_power`, `ane_power`, `tasks --show-process-energy`) | Root measured: CPU / GPU / ANE / combined power and E/P cluster frequency/residency; per-task Energy Impact is a composite score, not watts; watt column is an estimate by share of combined power |
 
 Two different gaps are deliberately kept apart:
 
 - **Difference Power = Hardware Power − Software Power** (for example 2.0 W − 0.5 W = 1.5 W). This is the part of the SoC package not attributed to the current user's processes: kernel and system daemons, other users' processes that `proc_pid_rusage` refuses without root, the GPU / ANE / DRAM / DCS rails that per-process CPU energy counters do not attribute to any process, and small sampling-window differences. The row appears only when both figures are live measurements; it is hidden (never shown as a fake 0 W) when software power is estimated or either side is unavailable.
-- **System Power − Hardware Power** (for example 4.0 W − 2.0 W = 2.0 W). The battery-side figure is whole-machine load; the hardware telemetry covers the SoC package only, so the gap is what sits outside the package: display, storage, peripherals, and board / power-conversion losses. It is not missing power.
+- **Whole-Machine Load − Hardware Power** (for example 4.0 W − 2.0 W = 2.0 W). The battery-side figure is the whole-machine load; the hardware telemetry covers the SoC package only, so the gap is what sits outside the package: display, storage, peripherals, and board / power-conversion losses. It is not missing power.
 
 On macOS 27 the public IOReport Energy Model counters freeze without a private entitlement, so PowerTop reads the ungated AppleCLPC counters instead. Per-process energy is only readable for the current user's processes without root; system and other users' processes are excluded rather than estimated. Software watts cover CPU energy only.
 
@@ -63,8 +63,8 @@ The optional **High-Precision Energy (root, experimental)** toggle lives in the 
 
 - **Enable** — turn on the toggle; macOS asks for administrator authorization once. PowerTop installs a minimal root LaunchDaemon (`com.powertop.powermetrics-helper`) plus a small shell loop in `/Library/Application Support/PowerTop/` and loads it. The password is entered in macOS's own dialog and is never seen or stored by PowerTop.
 - **What runs** — once per second the helper runs `/usr/bin/powermetrics -n 1 -i 1000 --samplers cpu_power,gpu_power,ane_power,tasks --show-process-energy -f plist` and atomically replaces `/Library/Application Support/PowerTop/powermetrics.plist`; it writes nothing else.
-- **What it adds** — root-measured CPU / GPU / ANE / combined power replaces the hardware rows and is marked "root measured · powermetrics (experimental)" in the popover caption, hardware note, hover panel and settings; E/P cluster frequency and active residency; and a per-process Energy Impact Top 5 from the `tasks` sampler. Energy Impact is powermetrics' composite score covering CPU, GPU time and wakeups — **not watts**; the watt figure beside it is an estimate by each task's share of Energy Impact × combined power.
-- **Limits on this Mac (macOS 27.3)** — powermetrics exposes no `memory_power` sampler, so DRAM/DCS power stays from rootless telemetry as a footnote; it does not publish per-cluster E/P watts (only frequency/residency); the estimate covers every process root can see, not only the current user; the Software Power row and its Top 5 keep the measured current-user CPU energy from the kernel counters. powermetrics itself notes its power values are estimates.
+- **What it adds** — root-measured CPU / GPU / ANE / combined power replaces the Hardware Power item and its rails in the hover panel and is marked "root measured · powermetrics (experimental)" there and in settings; E/P cluster frequency and active residency; and a per-process Energy Impact Top 5 from the `tasks` sampler. Energy Impact is powermetrics' composite score covering CPU, GPU time and wakeups — **not watts**; the watt figure beside it is an estimate by each task's share of Energy Impact × combined power.
+- **Limits on this Mac (macOS 27.3)** — powermetrics exposes no `memory_power` sampler, so DRAM/DCS power stays from rootless telemetry as a footnote; it does not publish per-cluster E/P watts (only frequency/residency); the estimate covers every process root can see, not only the current user; the Software Power item and its Top 5 keep the measured current-user CPU energy from the kernel counters. powermetrics itself notes its power values are estimates.
 - **Disable / fallback** — turning the toggle off asks for administrator authorization once more, stops and removes the daemon, its plist and `/Library/Application Support/PowerTop`, then returns to rootless IOReport / `proc_pid_rusage` readings. Cancelling or failing authorization leaves the previous state and rootless readings untouched, with a message in the settings panel.
 - **Quit behaviour** — launchd watches a user-owned flag in `~/Library/Application Support/PowerTop/root-mode.active`; quitting PowerTop removes the flag so the helper stops immediately. The daemon stays installed for the next launch until the toggle is turned off.
 - **Privacy** — all samples stay in the two local folders above; nothing is uploaded and no password is stored.
@@ -109,7 +109,7 @@ open build/PowerTop.app
 1. Open PowerTop — the icon appears in your menu bar.
 2. Click the icon to open the popover with the power flow diagram and current readings.
 3. Turn on **Show Power in Menu Bar** at the bottom if you want the wattage always visible.
-4. Hover **Details** for the full breakdown of power and battery information; hover **Settings** for preferences.
+4. Hover **Whole-Machine Load** for the parent row and its indented breakdown (Hardware Power, Software Power, Difference Power, plus Software Power Top 5); hover **Details** for the full breakdown of battery and power information; hover **Settings** for preferences.
 5. Optional experimental: hover **Settings** and turn on **High-Precision Energy (root, experimental)** to try root `powermetrics` data; turn it off again to remove the helper and fall back to rootless readings.
 
 ## Screenshots
@@ -124,7 +124,7 @@ All screenshots below are rendered from the real SwiftUI views with **fictional 
 
 ### Hover Side Panels
 
-Hovering a section of the popover opens a compact Liquid Glass side panel: **System Power / Metrics** → hardware power breakdown with telemetry source and limits, Difference Power with its full explanation, the battery-vs-hardware gap, Software Power Top 5, and (when the experimental root mode is on) the root Energy Impact Top 5; **Details / Battery** → current power (with the Difference Power section), health, cell and lifetime breakdown; and **Settings** → preferences including the experimental High-Precision Energy toggle.
+Hovering a section of the popover opens a compact Liquid Glass side panel: **Whole-Machine Load** → the parent row with its indented children Hardware Power (with rails and telemetry source/limits), Software Power and Difference Power with concise notes, then Software Power Top 5 and (when the experimental root mode is on) the root Energy Impact Top 5; **Details / Battery** → current power (Whole-Machine Load, charging status and averages), health, cell and lifetime breakdown; and **Settings** → preferences including the experimental High-Precision Energy toggle.
 
 | **Details Panel — Power & Health** | **Details Panel — Cells & Lifetime** |
 |------------------------------------|--------------------------------------|
@@ -132,11 +132,22 @@ Hovering a section of the popover opens a compact Liquid Glass side panel: **Sys
 
 | **Power Breakdown Panel** | **Settings Panel** |
 |----------------------------|--------------------|
-| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Hardware power breakdown, Difference Power and Software Power Top 5 hover panel (fictional data)"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
+| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Whole-Machine Load with indented Hardware, Software and Difference Power breakdown plus Software Power Top 5 hover panel (fictional data)"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
 
 To regenerate these images locally with fake data only, run `scripts/render-screenshots.sh` (compiles a temporary renderer in `/tmp`, never reads live battery or process data, and cleans up after itself).
 
 ## What's New
+
+### v1.5.3
+
+- **One power row in the popover** — The main popover now shows only **Whole-Machine Load** (blue accent, capsule, disclosure chevron) with no note underneath. Hardware Power, Software Power and Difference Power are no longer sibling rows there.
+- **Subordinate breakdown in the hover panel** — Hovering Whole-Machine Load opens a panel with Whole-Machine Load as the parent row (blue) and, under a "Composition" caption with a thin connector line, three indented child capsules: Hardware Power (green, with CPU / GPU / ANE / DRAM / DCS rails), Software Power (indigo) and Difference Power (purple). All four rows colour icon, label and bold 13 pt rounded value with their own adaptive accent; notes stay secondary and concise, with the migrated telemetry source, measured/estimated rules and limits kept in place.
+- **Renamed to Whole-Machine Load** — All current user-facing "System Power / 系统功耗" copy is now **Whole-Machine Load / 整机负载** in the popover, hover panel, detail view, settings, localizations, README and screenshots. Historical release notes keep the old name.
+- **Details trimmed further** — The Difference Power section is removed from Details as well; its Current Power section keeps Whole-Machine Load, charging rows and averages, followed by battery health, cells and lifetime. All three subordinate items and their explanations live only in the hover panel.
+- **Root mode unchanged** — Still off by default; when enabled, the Hardware Power item in the hover panel is marked "root measured · powermetrics (experimental)" and shows root power rails, E/P cluster frequency/residency and footnotes inside the same hierarchy, with the root Energy Impact Top 5 below.
+- **Localization & screenshots** — Dead keys removed and all new strings added in en and zh-Hans; README screenshots regenerated with fictional data only (popover single row; hover panel parent + indented children; Details without the child sections).
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full version archive.
 
 ### v1.5.2
 

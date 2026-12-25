@@ -61,7 +61,7 @@ struct DetailWindowView: View {
         DetailSection(title: String(localized: "Current Power"), icon: "bolt.fill", color: .green, compact: compactInPanel) {
             DetailRow(label: String(localized: "Power Source"), value: data.powerSourceDescription)
             DetailRow(
-                label: String(localized: "System Power"),
+                label: String(localized: "Whole-Machine Load"),
                 value: String(format: "%.1f W", data.systemPowerW),
                 highlight: true
             )
@@ -148,29 +148,11 @@ struct DetailWindowView: View {
                 }
             }
 
-            // Difference Power = Hardware Power − Software Power (measured
-            // figures only). Shown only when both sides are live measurements.
-            if let difference = PowerAttribution.differenceW(
-                hardwareW: monitor.effectiveHardwarePower?.totalW,
-                software: monitor.softwarePower
-            ) {
-                DetailSubheading(String(localized: "Difference Power"))
-                DetailRow(
-                    label: String(localized: "Difference Power"),
-                    value: String(format: "%.1f W", difference),
-                    highlight: true
-                )
-                Text(String(localized: "Difference Power = Hardware Power − Software Power: the part of the SoC package not attributed to the current user's processes — kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences."))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
             if data.wallPowerW != nil || data.adapterEfficiencyLossW != nil || data.averageSystemPowerW != nil {
                 DetailSubheading(String(localized: "Historical Averages"))
                 if let avg = data.averageSystemPowerW, avg > 0.5 {
                     DetailRow(
-                        label: String(localized: "Average System Power"),
+                        label: String(localized: "Average Whole-Machine Load"),
                         value: String(format: "%.1f W", avg)
                     )
                 }

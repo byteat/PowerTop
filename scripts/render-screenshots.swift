@@ -298,12 +298,12 @@ struct ScreenshotRendererMain {
 
         ok = renderPNG(
             name: "popover-main-battery.png", outputDir: outputDir,
-            windowSize: NSSize(width: 344, height: 764)
+            windowSize: NSSize(width: 344, height: 552)
         ) { popoverCard(PopoverView(monitor: makeMonitor(data: onBattery))) } && ok
 
         ok = renderPNG(
             name: "popover-main-ac-charging.png", outputDir: outputDir,
-            windowSize: NSSize(width: 344, height: 810)
+            windowSize: NSSize(width: 344, height: 604)
         ) { popoverCard(PopoverView(monitor: makeMonitor(data: onAC, hardware: fakeHardwareIdle))) } && ok
 
         // Details hover panel split: upper part (Current Power + Battery
@@ -322,7 +322,7 @@ struct ScreenshotRendererMain {
 
         ok = renderPNG(
             name: "panel-top-processes.png", outputDir: outputDir,
-            windowSize: NSSize(width: 416, height: 640)
+            windowSize: NSSize(width: 416, height: 781)
         ) { hoverPanelCard(TopAppsView(monitor: richMonitor)) } && ok
 
         ok = renderPNG(

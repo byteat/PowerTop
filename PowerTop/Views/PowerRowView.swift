@@ -75,7 +75,7 @@ struct PowerAccent {
         return (dark, highContrast)
     }
 
-    /// System Power — blue.
+    /// Whole-Machine Load — blue.
     static let system = PowerAccent(.systemBlue)
     /// Hardware Power — green.
     static let hardware = PowerAccent(.systemGreen)
@@ -104,6 +104,9 @@ struct PowerRowView: View {
     /// row's own accent colour; other rows keep the neutral primary/secondary
     /// hierarchy.
     var accent: PowerAccent? = nil
+    /// Line limit for the note. The popover keeps short notes to 3 lines; the
+    /// hover panel passes nil so the fuller hierarchy notes wrap in full.
+    var noteLineLimit: Int? = 3
 
     private var labelColor: Color {
         if let accent { return accent.tint }
@@ -150,8 +153,7 @@ struct PowerRowView: View {
                         Text(note)
                             .font(.system(size: 10))
                             .foregroundStyle(.secondary)
-                            .lineLimit(3)
-                            .minimumScaleFactor(0.9)
+                            .lineLimit(noteLineLimit)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

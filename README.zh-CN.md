@@ -5,7 +5,7 @@
 一个简洁轻量的菜单栏应用，实时显示你的 MacBook 正在消耗多少功率。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.2-blue" />
+  <img src="https://img.shields.io/badge/version-1.5.3-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -23,7 +23,7 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 
 - **菜单栏功率显示（可选）** — 需要时可在菜单栏直接看到 `23W` 这样的实时数字。
 - **功率流向图** — 一目了然地看到功率是来自充电器、电池，还是两者同时提供。
-- **即时功率数据** — 系统功耗、充电器输出、电池充电或放电功率。
+- **即时功率数据** — 整机负载、充电器输出、电池充电或放电功率。
 - **充电器负载情况** — 显示你的适配器功率以及当前使用率。
 - **电池概览** — 快速查看电量、健康度、温度和循环次数。
 - **预估剩余时间** — 在 Popover 和详细参数中估算可用时间；支持 macOS 充电上限（80/85/90/95%）及 AlDente 等第三方工具。
@@ -31,9 +31,9 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 - **系统电池图标与百分比** — 菜单栏图标跟随系统分档电池样式，可显示电量百分比。
 - **低电量模式联动** — 跟随系统低电量模式，开启时界面变为琥珀色。
 - **容量与能量同行** — 设计、当前满充、剩余容量（mAh）与对应的设计、满电、当前总能量（Wh）并排显示。
-- **硬件功耗（实测）** — 免 root 通过 IOReport 读取 Apple Silicon 能耗计数器：SoC 封装合计与 CPU、GPU、ANE、DRAM、DCS 分项，与电池侧「系统功耗」并列显示，并在面板中说明两者测量点不同导致的差异。
-- **软件功耗（可读即实测）** — 用内核每进程能耗计数器测量当前用户各进程的 CPU 能耗，悬停面板列出软件功耗前 5 个进程；系统与其他用户进程需 root 权限、未计入，GPU 能耗不按进程归属。计数器不可用时回退为「CPU 占比 × 系统功率」估算并明确标注为估算。
-- **差值功耗与四色高亮** — Popover 以四行高亮功耗配简短备注：系统功耗（整机负载）、硬件功耗（SoC 封装实测）、软件功耗（已归属当前用户进程的 CPU 能耗）与差值功耗 = 硬件功耗 − 软件功耗。四行的图标、标签与 13pt 加粗圆体数值都使用该行专属的自适应强调色，并配同色浅色胶囊底：系统功耗蓝、硬件功耗绿、软件功耗靛蓝、差值功耗紫；其余次要行保持中性色。差值功耗是硬件功耗中未归属到这些进程的部分：内核/系统守护进程、无权限读取的其他用户进程（免 root 不可读）、每进程 CPU 计数器不归属的 GPU/ANE/DRAM/DCS 单元，以及采样时间窗差异。系统功耗与硬件功耗之差另行说明：整机负载 vs SoC 封装，差额是屏幕、存储、外设、主板/电源转换损耗等封装外部分。
+- **硬件功耗（实测）** — 免 root 通过 IOReport 读取 Apple Silicon 能耗计数器：SoC 封装合计与 CPU、GPU、ANE、DRAM、DCS 分项。在悬停面板中它是电池侧「整机负载」下的从属子项，并说明两者测量点不同导致的差异。
+- **软件功耗（可读即实测）** — 用内核每进程能耗计数器测量当前用户各进程的 CPU 能耗，在悬停面板中作为「整机负载」的从属子项展示，并列出软件功耗前 5 个进程；系统与其他用户进程需 root 权限、未计入，GPU 能耗不按进程归属。计数器不可用时回退为「CPU 占比 × 整机负载」估算并明确标注为估算。
+- **整机负载与四色子项构成** — Popover 只保留一行高亮的「整机负载」（电池侧遥测，蓝色，无备注）。其悬停面板以整机负载为父行（蓝色），在「构成」小标题与细连接线下缩进展示三个从属子项：**硬件功耗**（绿色，IOReport / AppleCLPC 实测 SoC 封装，或 root powermetrics）、**软件功耗**（靛蓝，内核每进程能耗计数实测的当前用户进程 CPU 能耗；不含 GPU；估算回退时标注）与**差值功耗**（紫色，硬件功耗 − 软件功耗：硬件功耗中未归属到当前用户进程的部分——内核/系统守护进程、其他用户进程、不按进程归属的 GPU/ANE/DRAM/DCS 单元及采样时间窗差异）。四行的图标、标签与 13pt 加粗圆体数值都使用各自的自适应强调色并配同色浅色胶囊底，备注为次要小字。整机负载与硬件功耗之差说明为测量点差：屏幕、存储、外设、主板/电源转换损耗等不在 SoC 封装内。软件为估算或任一侧不可用时隐藏差值功耗，绝不显示假 0 W。
 - **高精度能耗（实验性，需要 root，默认关闭）** — 设置面板中的可选开关会安装一个最小的 root LaunchDaemon，每秒运行一次 `powermetrics`，只写入 `/Library/Application Support/PowerTop`。它补充 root 实测的 CPU / GPU / ANE / 组合功耗、E/P 集群频率与活跃驻留，以及每进程 Energy Impact 前 5（含 GPU 时间与唤醒的综合评分，不是瓦数；瓦数按占比估算）。关闭开关会卸载 daemon 及其文件并回退到免 root 读数；限制与具体文件见下文。
 - **液态玻璃** — macOS 26 及以上功能层控件使用系统液态玻璃，旧系统降级为半透明材质。
 - **1 秒刷新、插拔立即生效** — 功率读数每秒刷新；插拔电源瞬间立即刷新显示，并从该事件重新计时 1 秒周期。
@@ -44,16 +44,16 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 
 | 读数 | 来源 | 性质 |
 |------|------|------|
-| 系统功耗（电池侧） | `AppleSmartBattery` → `PowerTelemetryData` | macOS 上报的电池侧遥测 |
+| 整机负载（电池侧） | `AppleSmartBattery` → `PowerTelemetryData` | macOS 上报的电池侧遥测 |
 | 硬件功耗 / SoC 封装合计 + CPU、GPU、ANE、DRAM、DCS | IOReport 能耗计数器：macOS 27+ 用 AppleCLPC，其余用 Energy Model | 实测（累计能量增量 ÷ 实际间隔） |
-| 软件功耗 + 前 5 进程 | `proc_pid_rusage` 每进程 CPU 能耗计数器 | 当前用户进程为实测；不可用时回退为「CPU 占比 × 系统功率」估算 |
+| 软件功耗 + 前 5 进程 | `proc_pid_rusage` 每进程 CPU 能耗计数器 | 当前用户进程为实测；不可用时回退为「CPU 占比 × 整机负载」估算 |
 | 差值功耗 | 硬件功耗 − 软件功耗（仅两者均为实测时） | 派生值：硬件功耗中未归属到当前用户进程的部分 |
 | 高精度能耗（实验性，root） | root LaunchDaemon 每秒运行 `powermetrics -f plist`（`cpu_power`、`gpu_power`、`ane_power`、`tasks --show-process-energy`） | root 实测：CPU / GPU / ANE / 组合功耗与 E/P 集群频率/驻留；每任务 Energy Impact 是综合评分而非瓦数，瓦数列为按占比估算 |
 
 两处差值要分清：
 
 - **差值功耗 = 硬件功耗 − 软件功耗**（例如 2.0 W − 0.5 W = 1.5 W）：SoC 封装功耗中未归属到当前用户进程的部分——内核与系统守护进程、免 root 无权限读取的其他用户进程、每进程 CPU 能耗计数器不归属到任何进程的 GPU/ANE/DRAM/DCS 等硬件单元，以及少量采样时间窗差异。只有硬件与软件都为实测时才显示该行；软件为估算或任一侧不可用时隐藏，绝不显示假 0 W。
-- **系统功耗 − 硬件功耗**（例如 4.0 W − 2.0 W = 2.0 W）：电池侧读数是整机负载，硬件遥测只覆盖 SoC 封装，差额是封装之外的部分——屏幕、存储、外设，以及主板/电源转换损耗。它不是丢失的功耗。
+- **整机负载 − 硬件功耗**（例如 4.0 W − 2.0 W = 2.0 W）：电池侧读数是整机耗电，硬件遥测只覆盖 SoC 封装，差额是封装之外的部分——屏幕、存储、外设，以及主板/电源转换损耗。它不是丢失的功耗。
 
 macOS 27 上公开的 IOReport Energy Model 计数器在没有私有授权时会冻结，所以 PowerTop 改读不受限的 AppleCLPC 计数器。免 root 只能读当前用户进程的能耗，系统与其他用户进程直接排除、不做估算；软件瓦数只含 CPU 能耗。
 
@@ -63,8 +63,8 @@ macOS 27 上公开的 IOReport Energy Model 计数器在没有私有授权时会
 
 - **开启** — 打开开关后，macOS 只弹一次管理员授权。PowerTop 会在 `/Library/Application Support/PowerTop/` 安装一个最小的 root LaunchDaemon（`com.powertop.powermetrics-helper`）和一段 shell 循环并加载它。密码在系统自带的弹窗中输入，PowerTop 不会看到也不会保存。
 - **运行内容** — helper 每秒运行一次 `/usr/bin/powermetrics -n 1 -i 1000 --samplers cpu_power,gpu_power,ane_power,tasks --show-process-energy -f plist`，原子替换 `/Library/Application Support/PowerTop/powermetrics.plist`，不写其他文件。
-- **补充的数据** — root 实测的 CPU / GPU / ANE / 组合功耗替代硬件行，并在 Popover 标注、硬件备注、悬停面板与设置中明确写「root 实测 · powermetrics（实验性）」；E/P 集群频率与活跃驻留；以及 `tasks` 采样器的每进程 Energy Impact 前 5。Energy Impact 是 powermetrics 覆盖 CPU、GPU 时间与唤醒的综合评分，**不是瓦数**；旁边的瓦数只是按各任务 Energy Impact 占 SoC 组合功耗的比例估算。
-- **本机限制（macOS 27.3）** — powermetrics 没有 `memory_power` 采样器，因此 DRAM/DCS 功耗仍来自免 root 遥测并以脚注列出；它不提供 E/P 分核瓦数（只有频率/驻留）；估算覆盖 root 可见的全部进程，不只是当前用户；「软件功耗」行与其前 5 仍保留内核计数器实测的当前用户 CPU 能耗。powermetrics 自身也说明其功耗值为估算。
+- **补充的数据** — root 实测的 CPU / GPU / ANE / 组合功耗替代悬停面板中的硬件功耗子项及其分项，并在悬停面板与设置中明确写「root 实测 · powermetrics（实验性）」；E/P 集群频率与活跃驻留；以及 `tasks` 采样器的每进程 Energy Impact 前 5。Energy Impact 是 powermetrics 覆盖 CPU、GPU 时间与唤醒的综合评分，**不是瓦数**；旁边的瓦数只是按各任务 Energy Impact 占 SoC 组合功耗的比例估算。
+- **本机限制（macOS 27.3）** — powermetrics 没有 `memory_power` 采样器，因此 DRAM/DCS 功耗仍来自免 root 遥测并以脚注列出；它不提供 E/P 分核瓦数（只有频率/驻留）；估算覆盖 root 可见的全部进程，不只是当前用户；「软件功耗」子项与其前 5 仍保留内核计数器实测的当前用户 CPU 能耗。powermetrics 自身也说明其功耗值为估算。
 - **关闭 / 回退** — 关闭开关会再次请求一次管理员授权，停止并移除 daemon、其 plist 与 `/Library/Application Support/PowerTop`，随后回到免 root 的 IOReport / `proc_pid_rusage` 读数。取消或授权失败会保持原状态与免 root 读数不变，并在设置面板显示提示。
 - **退出行为** — launchd 监视用户目录下的标记文件 `~/Library/Application Support/PowerTop/root-mode.active`；退出 PowerTop 会删除该标记，helper 立即停止。daemon 本身保留到下次启动，直到关闭开关才卸载。
 - **隐私** — 所有采样只保存在上述两个本地目录，不上传，不保存密码。
@@ -109,7 +109,7 @@ open build/PowerTop.app
 1. 打开 PowerTop，图标会出现在菜单栏。
 2. 点击图标即可看到功率流向图和当前各项数据。
 3. 在弹窗底部开启「菜单栏显示功率」，即可让功率数值常驻菜单栏。
-4. 悬停「详细参数」查看完整的功率和电池信息；悬停「设置」打开偏好设置。
+4. 悬停「整机负载」查看父行与缩进子项（硬件功耗、软件功耗、差值功耗及软件功耗前 5）；悬停「详细参数」查看完整的功率和电池信息；悬停「设置」打开偏好设置。
 5. 可选实验功能：悬停「设置」，打开「高精度能耗（需要 root，实验性）」体验 root `powermetrics` 数据；再次关闭即可卸载 helper 并回退免 root 读数。
 
 ## 截图展示
@@ -124,7 +124,7 @@ open build/PowerTop.app
 
 ### 各悬停侧框
 
-悬停弹出界面的对应区块会展开液态玻璃侧框：悬停系统功耗区 → 硬件功耗分项与遥测来源/限制、差值功耗及其完整说明、电池侧与硬件差额、软件功耗前 5，开启实验性 root 模式时还有 root Energy Impact 前 5；悬停详细参数区 → 当前功率（含差值功耗分区）、电池健康、电芯与寿命明细；悬停设置区 → 偏好设置面板（含实验性高精度能耗开关）。
+悬停弹出界面的对应区块会展开液态玻璃侧框：悬停「整机负载」→ 父行与缩进的子项：硬件功耗（含分项与遥测来源/限制）、软件功耗、差值功耗及精炼备注，下方是软件功耗前 5，开启实验性 root 模式时还有 root Energy Impact 前 5；悬停详细参数区 → 当前功率（整机负载、充电状态与历史平均）、电池健康、电芯与寿命明细；悬停设置区 → 偏好设置面板（含实验性高精度能耗开关）。
 
 | **详细参数侧框 — 功率与健康** | **详细参数侧框 — 电芯与寿命** |
 |------------------------------|------------------------------|
@@ -132,11 +132,22 @@ open build/PowerTop.app
 
 | **功耗明细侧框** | **设置侧框** |
 |-------------------------|--------------|
-| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="硬件功耗分项、差值功耗与软件功耗前 5 侧框（虚构数据）"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="设置侧框"></a> |
+| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="整机负载父行与缩进的硬件/软件/差值功耗子项及软件功耗前 5 侧框（虚构数据）"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="设置侧框"></a> |
 
 本地可用 `scripts/render-screenshots.sh` 复现：在 `/tmp` 临时目录编译专用渲染器，只使用虚构数据、不读取真实电池或进程信息，结束后自动清理临时文件。
 
 ## 更新内容
+
+### v1.5.3
+
+- **主界面只留一行功耗** — Popover 只保留「整机负载」（蓝色强调色、胶囊底、展开箭头），下方不再有描述文本；硬件功耗、软件功耗、差值功耗不再作为平级行出现在主界面。
+- **悬停弹窗体现父子层级** — 悬停「整机负载」打开弹窗：整机负载为父行（蓝色），其下「构成」小标题配细连接线，缩进展示三个子项胶囊：硬件功耗（绿色，含 CPU / GPU / ANE / DRAM / DCS 分项）、软件功耗（靛蓝）、差值功耗（紫色）。四行的图标、标签与 13pt 加粗圆体数值都使用各自自适应强调色，备注为次要小字且精炼；从详细参数迁来的遥测来源、实测/估算口径与限制说明保留在对应位置。
+- **改名「整机负载」** — 现行界面文案中的「系统功耗」全部改为「整机负载」（英文 Whole-Machine Load）：Popover、悬停弹窗、详细参数、设置、本地化、README 与截图；历史版本说明保留旧称。
+- **详细参数继续精简** — 移除「差值功耗」分区；「当前功率」只保留整机负载、充电相关行与历史平均，后续为电池健康、电芯与寿命。三个子项及说明统一只放在悬停弹窗。
+- **root 实验模式不变** — 仍默认关闭；开启后悬停弹窗的硬件功耗子项标注「root 实测 · powermetrics（实验性）」，在同一层级内显示 root 功耗分项、E/P 集群频率/驻留与脚注，下方保留 root Energy Impact 前 5。
+- **本地化与截图** — 清理死键并补齐中英文案；README 截图仅以虚构数据重渲染（主界面单行；悬停弹窗父行 + 缩进子项；详细参数无子项分区）。
+
+完整版本档案见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
 
 ### v1.5.2
 
