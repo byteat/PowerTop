@@ -189,7 +189,7 @@ struct DetailWindowView: View {
                         ? String(localized: "AppleCLPC energy counters (IOReport)")
                         : String(localized: "IOReport Energy Model")
                 )
-                Text(String(localized: "Hardware telemetry is measured from IOReport energy counters. The battery-side System Power above comes from AppleSmartBattery telemetry; the two measure at different points, so the difference includes display, storage and peripherals that are not inside the SoC package."))
+                Text(String(localized: "Hardware telemetry is measured from IOReport energy counters. The battery-side System Power above comes from AppleSmartBattery telemetry; the two measure at different points, so System Power − Hardware Power includes display, storage, peripherals and board/power-conversion losses that are not inside the SoC package."))
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -215,6 +215,24 @@ struct DetailWindowView: View {
                 Text(software.source == .measured
                     ? String(localized: "Measured from the kernel's per-process CPU energy counters. Only processes owned by the current user are readable without root; system and other users' processes are not included. GPU energy is not attributed per process.")
                     : String(localized: "Estimated from each process's CPU share of system power. Not official per-app watts."))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            // Difference Power = Hardware Power − Software Power (measured
+            // figures only). Shown only when both sides are live measurements.
+            if let difference = PowerAttribution.differenceW(
+                hardwareW: monitor.hardwarePower?.totalW,
+                software: monitor.softwarePower
+            ) {
+                DetailSubheading(String(localized: "Difference Power"))
+                DetailRow(
+                    label: String(localized: "Difference Power"),
+                    value: String(format: "%.1f W", difference),
+                    highlight: true
+                )
+                Text(String(localized: "Difference Power = Hardware Power − Software Power: the part of the SoC package not attributed to the current user's processes — kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences."))
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)

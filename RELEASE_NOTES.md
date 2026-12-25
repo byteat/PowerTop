@@ -2,30 +2,37 @@
 
 PowerTop · macOS 菜单栏电源与电池监控应用 / menu bar power and battery monitor
 
-## v1.5.0
+## v1.5.1
 
 ### New Features / 新增功能
 
 | # | English | 中文 |
 | --- | --- | --- |
-| 1 | Hardware power: a rootless IOReport reader (AppleCLPC energy counters on macOS 27+, Energy Model fallback) shows the SoC package total and CPU, GPU, ANE, DRAM and DCS rails as measured watts. | 硬件功耗：免 root 的 IOReport 读取（macOS 27+ 用 AppleCLPC 能耗计数器，回退 Energy Model），实测显示 SoC 封装合计与 CPU、GPU、ANE、DRAM、DCS 分项瓦数。 |
-| 2 | The popover shows Hardware Power and Software Power next to the battery-side System Power; the hover panel and detail view explain why the battery-side and hardware totals differ (whole-system load vs SoC package; display, storage and peripherals are not inside the package). | Popover 在电池侧「系统功耗」旁并列显示「硬件功耗」「软件功耗」；悬停面板与详细参数说明电池侧与硬件遥测合计为何不同（整机负载 vs SoC 封装，显示、存储与外设不在封装内）。 |
-| 3 | Software power: per-process CPU energy is read from the kernel's per-process energy counters (`proc_pid_rusage`, `ri_energy_nj`) for the current user's processes; the hover panel lists the top five software power users. | 软件功耗：通过内核每进程能耗计数器（`proc_pid_rusage`、`ri_energy_nj`）读取当前用户进程的 CPU 能耗，悬停面板列出软件功耗前 5 个进程。 |
-| 4 | Measured vs estimated is stated explicitly: measured figures come from hardware energy counters; when the per-process counters are unavailable the list falls back to the CPU-share estimate and is labelled as estimated. | 明确标注「实测」与「估算」：实测来自硬件能耗计数器；每进程计数器不可用时回退为 CPU 占比估算，并标注为估算。 |
-| 5 | Detail view adds "Hardware Power (measured)" and "Software Power" sections with telemetry source, attributed software total and the limits of each figure. | 详细参数新增「硬件功耗（实测）」「软件功耗」分区，写明遥测来源、已归属软件合计与各读数的限制。 |
+| 1 | New highlighted "Difference Power" row = Hardware Power − Software Power, shown only when both are live measurements. | 新增高亮「差值功耗 / Difference Power」行 = 硬件功耗 − 软件功耗，仅两者均为实测时显示。 |
+| 2 | Difference Power is explained in the row note, hover panel, detail view and README: the part of hardware power not attributed to the current user's processes — kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences. | 差值功耗在行内备注、悬停面板、详细参数与 README 中说明：硬件功耗中未归属到当前用户进程的部分——内核与系统守护进程、无权限读取的其他用户进程（免 root 不可读）、每进程 CPU 计数器不归属的 GPU/ANE/DRAM/DCS 单元，以及采样时间窗差异。 |
+| 3 | System Power − Hardware Power is explained too: whole-machine load vs the SoC package; the gap is display, storage, peripherals and board/power-conversion losses outside the package. | 同时说明 系统功耗 − 硬件功耗：整机负载 vs SoC 封装，差额是屏幕、存储、外设以及主板/电源转换损耗等封装外部分。 |
+| 4 | Short notes under the labels of the four power rows: System Power (whole-machine load), Hardware Power (measured SoC package), Software Power (CPU energy attributed to the current user's processes) and Difference Power (hardware not attributed to processes). | 四行功耗标签下新增简短备注：系统功耗（整机负载）、硬件功耗（SoC 封装实测）、软件功耗（已归属当前用户进程的 CPU 能耗）、差值功耗（硬件中未归属到进程的部分）。 |
+| 5 | The four power figures are highlighted: bold 13 pt rounded values, primary labels and semantic tinted capsules (grey / green / blue / purple) matching their icons, standing out from AC adapter output, charger spec and battery charging rows. | 四行功耗数值高亮：13pt 加粗圆体数值、主色标签与各自图标语义协调的浅色胶囊底（灰/绿/蓝/紫），比 AC 适配器输出、充电器规格、电池充电等次要行更醒目。 |
 
 ### Fixes / 修复的 bug
 
 | # | English | 中文 |
 | --- | --- | --- |
-| 1 | Power readings refresh every 1 second (was 2 s). | 功率读数刷新周期改为 1 秒（原为 2 秒）。 |
-| 2 | Plugging or unplugging the charger refreshes the power display immediately and restarts the 1-second timer; the old 0.1–5 s coalesced settle sequence is removed. | 插拔电源瞬间立即刷新功率显示并重置 1 秒计时；移除旧的 0.1–5 秒抖动刷新序列。 |
-| 3 | README screenshots regenerated from the real SwiftUI views with fictional data only. | README 截图由真实 SwiftUI 视图以虚构数据重新渲染。 |
+| 1 | Hover panel and detail view explain Difference Power and the System-vs-Hardware gap in full; the difference row is hidden (never a fake 0 W) when software power is estimated or either side is unavailable. | 悬停面板与详细参数完整解释差值功耗与「系统功耗 − 硬件功耗」；软件为估算或任一侧不可用时隐藏差值行，绝不显示假 0 W。 |
+| 2 | README screenshots regenerated with fictional data only: the battery popover shows System 4.0 W, Hardware 2.0 W, Software 0.5 W and Difference 1.5 W; the hover panels reuse the same 2.0 W / 0.5 W / 1.5 W telemetry. | README 截图仅以虚构数据重渲染：电池供电主界面为系统 4.0 W、硬件 2.0 W、软件 0.5 W、差值 1.5 W；悬停面板沿用同一组 2.0 W / 0.5 W / 1.5 W 遥测。 |
 
 ## Older versions / 旧版本
 
 | Version | English | 中文 |
 | --- | --- | --- |
+| v1.5.0 | Hardware power: a rootless IOReport reader (AppleCLPC energy counters on macOS 27+, Energy Model fallback) shows the SoC package total and CPU, GPU, ANE, DRAM and DCS rails as measured watts. | 硬件功耗：免 root 的 IOReport 读取（macOS 27+ 用 AppleCLPC 能耗计数器，回退 Energy Model），实测显示 SoC 封装合计与 CPU、GPU、ANE、DRAM、DCS 分项瓦数。 |
+| v1.5.0 | The popover shows Hardware Power and Software Power next to the battery-side System Power; the hover panel and detail view explain why the battery-side and hardware totals differ (whole-system load vs SoC package; display, storage and peripherals are not inside the package). | Popover 在电池侧「系统功耗」旁并列显示「硬件功耗」「软件功耗」；悬停面板与详细参数说明电池侧与硬件遥测合计为何不同（整机负载 vs SoC 封装，显示、存储与外设不在封装内）。 |
+| v1.5.0 | Software power: per-process CPU energy is read from the kernel's per-process energy counters (`proc_pid_rusage`, `ri_energy_nj`) for the current user's processes; the hover panel lists the top five software power users. | 软件功耗：通过内核每进程能耗计数器（`proc_pid_rusage`、`ri_energy_nj`）读取当前用户进程的 CPU 能耗，悬停面板列出软件功耗前 5 个进程。 |
+| v1.5.0 | Measured vs estimated is stated explicitly: measured figures come from hardware energy counters; when the per-process counters are unavailable the list falls back to the CPU-share estimate and is labelled as estimated. | 明确标注「实测」与「估算」：实测来自硬件能耗计数器；每进程计数器不可用时回退为 CPU 占比估算，并标注为估算。 |
+| v1.5.0 | Detail view adds "Hardware Power (measured)" and "Software Power" sections with telemetry source, attributed software total and the limits of each figure. | 详细参数新增「硬件功耗（实测）」「软件功耗」分区，写明遥测来源、已归属软件合计与各读数的限制。 |
+| v1.5.0 | Power readings refresh every 1 second (was 2 s). | 功率读数刷新周期改为 1 秒（原为 2 秒）。 |
+| v1.5.0 | Plugging or unplugging the charger refreshes the power display immediately and restarts the 1-second timer; the old 0.1–5 s coalesced settle sequence is removed. | 插拔电源瞬间立即刷新功率显示并重置 1 秒计时；移除旧的 0.1–5 秒抖动刷新序列。 |
+| v1.5.0 | README screenshots regenerated from the real SwiftUI views with fictional data only. | README 截图由真实 SwiftUI 视图以虚构数据重新渲染。 |
 | v1.4.8 | Measured SF Symbol painted midpoint is offset onto the icon column's centre line so every row icon shares one centre x, while label text stays left-aligned. | 按 SF Symbol 实际绘制中心校正偏移，所有行图标的绘制墨迹中心落在同一条竖线上，文字列保持左对齐。 |
 | v1.4.8 | Fixed the Capsule title rows (Details, Settings) whose icons sat left of the metric rows' centre line because of asymmetric symbol bearings. | 修复「详细参数」「设置」胶囊标题行图标偏左于指标行中心线的问题，原因是符号左右内边距不对称。 |
 | v1.4.8 | Detail, settings and top-apps section icons use the same centre-aligned symbol geometry. | 详细参数、设置与耗电前五面板的分区图标统一采用中心线对齐几何。 |

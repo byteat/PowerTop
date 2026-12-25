@@ -272,32 +272,70 @@ struct PopoverView: View {
 
     // MARK: - Metrics
 
+    /// Hardware minus software (measured figures only): the part of the SoC
+    /// package power that is NOT attributed to the current user's processes —
+    /// kernel / system daemons, other users' processes (`proc_pid_rusage` is
+    /// refused without root), GPU / ANE / DRAM / DCS which the per-process CPU
+    /// energy counters do not attribute, plus sampling-window differences.
+    /// nil when either side is unavailable, so no fake 0 W is ever shown.
+    private var differencePowerW: Double? {
+        PowerAttribution.differenceW(
+            hardwareW: monitor.hardwarePower?.totalW,
+            software: monitor.softwarePower
+        )
+    }
+
+    /// Tinted capsule behind an emphasised power row. Same shape and horizontal
+    /// bleed as `capsuleRowBackground()` so every row background lines up.
+    private func tintedCapsule(_ tint: Color) -> some View {
+        Capsule()
+            .fill(tint.opacity(0.13))
+            .padding(.horizontal, -PowerLayout.capsuleInset)
+    }
+
     private var metricsSection: some View {
         VStack(spacing: 6) {
-            // System Power is the primary read-out: same quaternary fill and
-            // disclosure chevron as the actionable rows, so its affordance reads
-            // consistently. Colour stays monochrome (HIG color.md: one colour,
-            // one meaning) — only the fill communicates "primary row".
+            // The four power rows are the highlighted figures: primary labels,
+            // bold 13 pt rounded values, and a tinted capsule matching each
+            // icon's semantic colour. Secondary rows below stay plain.
+            //
+            // System Power (battery side) is the primary read-out: quaternary
+            // capsule and disclosure chevron as before. Its note states that
+            // this is whole-machine load and that the gap to Hardware Power is
+            // what sits outside the SoC package (display, storage, peripherals,
+            // board / power-conversion losses).
             HStack(spacing: 8) {
-                PowerRowView(icon: "desktopcomputer", iconColor: .primary, label: String(localized: "System Power"), value: String(format: "%.1f W", data.systemPowerW))
+                PowerRowView(
+                    icon: "desktopcomputer",
+                    iconColor: .primary,
+                    label: String(localized: "System Power"),
+                    value: String(format: "%.1f W", data.systemPowerW),
+                    note: String(localized: "Whole-machine load; above hardware by display, storage, peripherals, etc."),
+                    emphasized: true
+                )
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.tertiary)
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 7)
             .background { capsuleRowBackground() }
 
-            // Hardware telemetry total (IOReport, measured) and the software
-            // total attributed to this user's processes (kernel energy
-            // counters, measured). Rows appear only when a live reading exists
-            // — no placeholder and never NaN.
+            // Hardware telemetry total (IOReport, measured), the software total
+            // attributed to this user's processes (kernel energy counters,
+            // measured) and the difference (hardware not attributed to those
+            // processes). Rows appear only when a live reading exists — no
+            // placeholder and never NaN.
             if let hardware = monitor.hardwarePower, let total = hardware.totalW {
                 PowerRowView(
                     icon: "cpu",
                     iconColor: .green,
                     label: String(localized: "Hardware Power"),
-                    value: String(format: "%.1f W", total)
+                    value: String(format: "%.1f W", total),
+                    note: String(localized: "Measured SoC package (CPU/GPU/ANE/DRAM, etc.)"),
+                    emphasized: true
                 )
+                .padding(.vertical, 7)
+                .background { tintedCapsule(.green) }
             }
 
             if let software = monitor.softwarePower, software.source == .measured, let watts = software.watts {
@@ -305,8 +343,25 @@ struct PopoverView: View {
                     icon: "square.stack.3d.up.fill",
                     iconColor: .blue,
                     label: String(localized: "Software Power"),
-                    value: String(format: "%.1f W", watts)
+                    value: String(format: "%.1f W", watts),
+                    note: String(localized: "CPU energy attributed to the current user's processes"),
+                    emphasized: true
                 )
+                .padding(.vertical, 7)
+                .background { tintedCapsule(.blue) }
+            }
+
+            if let difference = differencePowerW {
+                PowerRowView(
+                    icon: "plus.forwardslash.minus",
+                    iconColor: .purple,
+                    label: String(localized: "Difference Power"),
+                    value: String(format: "%.1f W", difference),
+                    note: String(localized: "Hardware not attributed to processes (kernel, other users, GPU, etc.)"),
+                    emphasized: true
+                )
+                .padding(.vertical, 7)
+                .background { tintedCapsule(.purple) }
             }
 
             if data.effectiveIsOnAC && !data.isConnectingAC {

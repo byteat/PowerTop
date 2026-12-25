@@ -72,10 +72,35 @@ struct TopAppsView: View {
                 if let dcs = hardware.dcsW { metricRow(String(localized: "DCS (memory controller)"), dcs) }
             }
 
+            if let difference = differencePowerW(hardware) {
+                HStack(spacing: 8) {
+                    Text(String(localized: "Difference Power"))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Spacer(minLength: 6)
+                    Text(String(format: "%.1f W", difference))
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                        .frame(minWidth: 58, alignment: .trailing)
+                }
+                .padding(.vertical, 4)
+                .padding(.horizontal, 6)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.purple.opacity(0.12)))
+                .padding(.leading, PowerLayout.sectionTextIndent - 6)
+
+                Text(String(localized: "Difference Power is the part of hardware power not attributed to the current user's processes: kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences."))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, PowerLayout.sectionTextIndent)
+            }
+
             if let total = hardware.totalW, monitor.isDataAvailable {
                 let battery = monitor.currentData.systemPowerW
                 Text(String(
-                    format: String(localized: "Battery side reports %.1f W, hardware telemetry %.1f W (difference %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only; display, storage and peripherals are not included."),
+                    format: String(localized: "Battery side reports %.1f W, hardware telemetry %.1f W (gap %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only, so display, storage, peripherals and board/power-conversion losses are outside it."),
                     battery,
                     total,
                     abs(battery - total)
@@ -95,6 +120,12 @@ struct TopAppsView: View {
         case .energyModel:
             return String(localized: "Measured · IOReport Energy Model.")
         }
+    }
+
+    /// Hardware minus software (measured figures only). nil when either side
+    /// is unavailable, so the panel never shows a fabricated 0 W.
+    private func differencePowerW(_ hardware: HardwarePowerReading) -> Double? {
+        PowerAttribution.differenceW(hardwareW: hardware.totalW, software: sampler.softwarePower)
     }
 
     // MARK: - Software
@@ -146,11 +177,11 @@ struct TopAppsView: View {
         if let reading = sampler.softwarePower, reading.source == .measured {
             if let watts = reading.watts {
                 return String(
-                    format: String(localized: "Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded)."),
+                    format: String(localized: "Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process)."),
                     watts
                 )
             }
-            return String(localized: "Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded).")
+            return String(localized: "Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process).")
         }
         return String(localized: "Estimated from CPU share × system power. Not official per-app watts.")
     }

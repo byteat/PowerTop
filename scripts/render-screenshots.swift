@@ -10,25 +10,19 @@ import QuartzCore
 /// ever read into a view. Run via `scripts/render-screenshots.sh`.
 
 private let fakeTopApps: [AppPowerSample] = [
-    AppPowerSample(pid: 101, name: "ExampleStudio", cpuPercent: 42.0, estimatedWatts: 1.42),
-    AppPowerSample(pid: 102, name: "BrowserHelper", cpuPercent: 28.0, estimatedWatts: 0.68),
-    AppPowerSample(pid: 103, name: "MusicPlayer", cpuPercent: 14.0, estimatedWatts: 0.24),
-    AppPowerSample(pid: 104, name: "DesignTool", cpuPercent: 9.0, estimatedWatts: 0.15),
-    AppPowerSample(pid: 105, name: "MailSync", cpuPercent: 5.0, estimatedWatts: 0.06),
+    AppPowerSample(pid: 101, name: "ExampleStudio", cpuPercent: 42.0, estimatedWatts: 0.20),
+    AppPowerSample(pid: 102, name: "BrowserHelper", cpuPercent: 28.0, estimatedWatts: 0.11),
+    AppPowerSample(pid: 103, name: "MusicPlayer", cpuPercent: 14.0, estimatedWatts: 0.08),
+    AppPowerSample(pid: 104, name: "DesignTool", cpuPercent: 9.0, estimatedWatts: 0.06),
+    AppPowerSample(pid: 105, name: "MailSync", cpuPercent: 5.0, estimatedWatts: 0.05),
 ]
 
 /// Synthetic hardware telemetry for screenshots only (never read from IOReport here).
 private let fakeHardwareIdle = HardwarePowerReading(
-    source: .clpc, cpuW: 3.10, gpuW: 0.80, aneW: 0.00, dramW: 1.20, dcsW: 1.10,
-    packageW: 7.90, efficiencyW: nil, performanceW: nil,
+    source: .clpc, cpuW: 1.00, gpuW: 0.30, aneW: 0.00, dramW: 0.45, dcsW: 0.25,
+    packageW: 2.00, efficiencyW: nil, performanceW: nil,
     sampledAt: Date(timeIntervalSince1970: 1_800_000_000)
 )
-private let fakeHardwareBusy = HardwarePowerReading(
-    source: .clpc, cpuW: 5.80, gpuW: 2.40, aneW: 0.30, dramW: 1.90, dcsW: 1.80,
-    packageW: 14.60, efficiencyW: nil, performanceW: nil,
-    sampledAt: Date(timeIntervalSince1970: 1_800_000_000)
-)
-
 private func makeFakeData(
     systemPowerW: Double,
     batteryPowerW: Double,
@@ -113,7 +107,7 @@ private func makeMonitor(data: PowerData, showPowerInMenuBar: Bool = true, hardw
     monitor.processSampler.setSamplesForPreview(
         fakeTopApps,
         measured: true,
-        totalWatts: 2.55,
+        totalWatts: 0.50,
         readableCount: 612,
         deniedCount: 284
     )
@@ -291,33 +285,33 @@ struct ScreenshotRendererMain {
         try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
 
         let onBattery = makeFakeData(
-            systemPowerW: 14.8, batteryPowerW: 14.8, acInputW: 0,
+            systemPowerW: 4.0, batteryPowerW: 4.0, acInputW: 0,
             isOnAC: false, isCharging: false, batteryPercent: 68
         )
         let onAC = makeFakeData(
             systemPowerW: 24.6, batteryPowerW: -38.2, acInputW: 62.8,
             isOnAC: true, isCharging: true, batteryPercent: 76
         )
-        let richMonitor = makeMonitor(data: onAC, hardware: fakeHardwareBusy)
+        let richMonitor = makeMonitor(data: onAC, hardware: fakeHardwareIdle)
 
         var ok = true
 
         ok = renderPNG(
             name: "popover-main-battery.png", outputDir: outputDir,
-            windowSize: NSSize(width: 344, height: 624)
+            windowSize: NSSize(width: 344, height: 764)
         ) { popoverCard(PopoverView(monitor: makeMonitor(data: onBattery))) } && ok
 
         ok = renderPNG(
             name: "popover-main-ac-charging.png", outputDir: outputDir,
-            windowSize: NSSize(width: 344, height: 668)
-        ) { popoverCard(PopoverView(monitor: makeMonitor(data: onAC, hardware: fakeHardwareBusy))) } && ok
+            windowSize: NSSize(width: 344, height: 810)
+        ) { popoverCard(PopoverView(monitor: makeMonitor(data: onAC, hardware: fakeHardwareIdle))) } && ok
 
         // Details hover panel split: upper part (Current Power + Battery
         // Health) and lower part scrolled so its bottom sits at the document's
         // natural end (never cuts a row in half).
         ok = renderPNG(
             name: "panel-details-power.png", outputDir: outputDir,
-            windowSize: NSSize(width: 416, height: 1640)
+            windowSize: NSSize(width: 416, height: 1800)
         ) { hoverPanelCard(DetailWindowView(monitor: richMonitor, compactInPanel: true)) } && ok
 
         ok = renderPNG(
@@ -328,7 +322,7 @@ struct ScreenshotRendererMain {
 
         ok = renderPNG(
             name: "panel-top-processes.png", outputDir: outputDir,
-            windowSize: NSSize(width: 416, height: 530)
+            windowSize: NSSize(width: 416, height: 640)
         ) { hoverPanelCard(TopAppsView(monitor: richMonitor)) } && ok
 
         ok = renderPNG(

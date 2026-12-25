@@ -612,3 +612,17 @@ struct PowerData {
         )
     }
 }
+
+
+/// Power attribution helpers shared by the popover, hover panel and detail view.
+enum PowerAttribution {
+    /// Difference Power = Hardware Power − Software Power (clamped at 0).
+    /// Only measured figures count: nil when hardware telemetry is missing or
+    /// software power is absent / estimated, so no fake 0 W is ever shown.
+    static func differenceW(hardwareW: Double?, software: SoftwarePowerReading?) -> Double? {
+        guard let hardwareW, hardwareW.isFinite else { return nil }
+        guard let software, software.source == .measured,
+              let softwareW = software.watts, softwareW.isFinite else { return nil }
+        return max(0, hardwareW - softwareW)
+    }
+}

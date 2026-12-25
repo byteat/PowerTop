@@ -206,3 +206,16 @@
 "Estimated (CPU share × system power)" = "估算（CPU 占比 × 系统功率）";
 "Measured from the kernel's per-process CPU energy counters. Only processes owned by the current user are readable without root; system and other users' processes are not included. GPU energy is not attributed per process." = "实测自内核每进程 CPU 能耗计数器；免 root 仅可读当前用户进程，系统与其他用户进程未计入；GPU 能耗不按进程归属。";
 "Estimated from each process's CPU share of system power. Not official per-app watts." = "按各进程 CPU 占系统功率的比例估算，非 Apple 官方每 App 瓦数。";
+
+// Difference power & popover notes
+"Difference Power" = "差值功耗";
+"Whole-machine load; above hardware by display, storage, peripherals, etc." = "整机负载；比硬件功耗多出屏幕、存储、外设等";
+"Measured SoC package (CPU/GPU/ANE/DRAM, etc.)" = "SoC 封装实测（CPU/GPU/ANE/DRAM 等）";
+"CPU energy attributed to the current user's processes" = "已归属当前用户进程的 CPU 能耗";
+"Hardware not attributed to processes (kernel, other users, GPU, etc.)" = "硬件中未归属到进程的部分（内核、其他用户、GPU 等）";
+"Difference Power is the part of hardware power not attributed to the current user's processes: kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences." = "差值功耗是硬件功耗中未归属到当前用户进程的部分：内核与系统守护进程、无权限读取的其他用户进程（免 root 不可读）、每进程 CPU 计数器不归属的 GPU/ANE/DRAM/DCS 单元，以及采样时间窗差异。";
+"Battery side reports %.1f W, hardware telemetry %.1f W (gap %.1f W): different measurement points — the battery side is whole-system load, the telemetry total is the SoC package only, so display, storage, peripherals and board/power-conversion losses are outside it." = "电池侧系统功耗 %.1f W，硬件遥测 %.1f W（差值 %.1f W）：两者测量点不同——电池侧为整机负载，硬件遥测仅 SoC 封装，因此屏幕、存储、外设以及主板/电源转换损耗都在封装之外。";
+"Measured: kernel per-process energy counters — %.1f W attributed (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process)." = "实测：内核每进程能耗计数器，已归属 %.1f W（仅当前用户进程；系统与其他用户进程需 root，未计入；GPU 能耗不按进程归属）。";
+"Measured: kernel per-process energy counters (current user's processes only; system and other users' processes need root and are excluded; GPU energy is not attributed per process)." = "实测：内核每进程能耗计数器（仅当前用户进程；系统与其他用户进程需 root，未计入；GPU 能耗不按进程归属）。";
+"Hardware telemetry is measured from IOReport energy counters. The battery-side System Power above comes from AppleSmartBattery telemetry; the two measure at different points, so System Power − Hardware Power includes display, storage, peripherals and board/power-conversion losses that are not inside the SoC package." = "硬件遥测来自 IOReport 能耗计数器；上方电池侧系统功耗来自 AppleSmartBattery 遥测。两者测量点不同，因此 系统功耗 − 硬件功耗 包含屏幕、存储、外设以及不在 SoC 封装内的主板/电源转换损耗。";
+"Difference Power = Hardware Power − Software Power: the part of the SoC package not attributed to the current user's processes — kernel and system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences." = "差值功耗 = 硬件功耗 − 软件功耗：SoC 封装中未归属到当前用户进程的部分——内核与系统守护进程、无权限读取的其他用户进程（免 root 不可读）、每进程 CPU 计数器不归属的 GPU/ANE/DRAM/DCS 单元，以及采样时间窗差异。";

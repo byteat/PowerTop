@@ -5,7 +5,7 @@
 A clean, lightweight menu bar app that shows you exactly how much power your MacBook is using.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.0-blue" />
+  <img src="https://img.shields.io/badge/version-1.5.1-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -33,6 +33,7 @@ It gives you clear, real-time power information directly in the menu bar and a s
 - **Capacity and energy side by side** — Design, full-charge and current capacity in mAh paired with design, full-charge and current energy in Wh on the same row.
 - **Hardware power (measured)** — Reads Apple Silicon energy counters through IOReport without root: the SoC package total plus CPU, GPU, ANE, DRAM and DCS rails, shown next to the battery-side System Power with a note explaining why the two figures differ.
 - **Software power (measured where readable)** — Per-process CPU energy from the kernel's per-process energy counters for the current user's processes, with the top five software power users in the hover panel. System and other users' processes need root and are excluded, and GPU energy is not attributed per process. When the counters are unavailable it falls back to the CPU-share estimate and labels the list as estimated.
+- **Difference Power & highlighted figures** — The popover shows four highlighted rows with short notes: System Power (whole-machine load), Hardware Power (measured SoC package), Software Power (CPU energy attributed to the current user's processes) and Difference Power = Hardware Power − Software Power. The difference is the part of hardware power not attributed to those processes: kernel/system daemons, other users' processes (not readable without root), GPU/ANE/DRAM/DCS units that per-process CPU counters do not attribute, and sampling-window differences. The gap between System Power and Hardware Power is explained separately: whole-machine load vs the SoC package (display, storage, peripherals, board/power-conversion losses).
 - **1-second refresh, instant plug/unplug** — Power readings refresh every second; plugging or unplugging the charger refreshes the display immediately and restarts the 1-second cadence.
 - **Settings panel** — Menu bar, Low Power Mode and General preferences in one place; hover the Settings row to open it.
 - **Hover side panels** — Hover a region in the popover to open its panel to the side, vertically aligned with the hovered row and clamped to the visible screen; the panel stays while the pointer is over it.
@@ -44,8 +45,14 @@ It gives you clear, real-time power information directly in the menu bar and a s
 | System Power (battery side) | `AppleSmartBattery` → `PowerTelemetryData` | Hardware telemetry reported by macOS |
 | Hardware Power / SoC Package + CPU, GPU, ANE, DRAM, DCS | IOReport energy counters: AppleCLPC on macOS 27+, Energy Model otherwise | Measured (cumulative energy delta ÷ elapsed time) |
 | Software Power + Top 5 | `proc_pid_rusage` per-process CPU energy counters | Measured for the current user's processes; falls back to CPU-share × system power (estimated) when unavailable |
+| Difference Power | Hardware Power − Software Power (measured figures only) | Derived: hardware power not attributed to the current user's processes |
 
-The battery-side figure is whole-system load; the hardware telemetry covers the SoC package, so the difference includes display, storage and peripherals that are not inside the package. On macOS 27 the public IOReport Energy Model counters freeze without a private entitlement, so PowerTop reads the ungated AppleCLPC counters instead. Per-process energy is only readable for the current user's processes without root; system and other users' processes are excluded rather than estimated. Software watts cover CPU energy only.
+Two different gaps are deliberately kept apart:
+
+- **Difference Power = Hardware Power − Software Power** (for example 2.0 W − 0.5 W = 1.5 W). This is the part of the SoC package not attributed to the current user's processes: kernel and system daemons, other users' processes that `proc_pid_rusage` refuses without root, the GPU / ANE / DRAM / DCS rails that per-process CPU energy counters do not attribute to any process, and small sampling-window differences. The row appears only when both figures are live measurements; it is hidden (never shown as a fake 0 W) when software power is estimated or either side is unavailable.
+- **System Power − Hardware Power** (for example 4.0 W − 2.0 W = 2.0 W). The battery-side figure is whole-machine load; the hardware telemetry covers the SoC package only, so the gap is what sits outside the package: display, storage, peripherals, and board / power-conversion losses. It is not missing power.
+
+On macOS 27 the public IOReport Energy Model counters freeze without a private entitlement, so PowerTop reads the ungated AppleCLPC counters instead. Per-process energy is only readable for the current user's processes without root; system and other users' processes are excluded rather than estimated. Software watts cover CPU energy only.
 - **Liquid Glass** — Functional-layer controls use Apple's system Liquid Glass on macOS 26 and later, falling back to a translucent material on older systems.
 
 Everything updates live every second, and plugging in or unplugging your charger refreshes the power display immediately.
@@ -102,7 +109,7 @@ All screenshots below are rendered from the real SwiftUI views with **fictional 
 
 ### Hover Side Panels
 
-Hovering a section of the popover opens a compact Liquid Glass side panel: **System Power / Metrics** → hardware power breakdown and Software Power Top 5, **Details / Battery** → full power, health, cell and lifetime breakdown (including the measured hardware rails and the software power source), and **Settings** → preferences.
+Hovering a section of the popover opens a compact Liquid Glass side panel: **System Power / Metrics** → hardware power breakdown, Difference Power with its explanation, and Software Power Top 5; **Details / Battery** → full power, health, cell and lifetime breakdown (including the measured hardware rails, the software power source and Difference Power); and **Settings** → preferences.
 
 | **Details Panel — Power & Health** | **Details Panel — Cells & Lifetime** |
 |------------------------------------|--------------------------------------|
@@ -110,11 +117,20 @@ Hovering a section of the popover opens a compact Liquid Glass side panel: **Sys
 
 | **Power Breakdown Panel** | **Settings Panel** |
 |----------------------------|--------------------|
-| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Hardware power breakdown and Software Power Top 5 hover panel (fictional data)"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
+| <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Hardware power breakdown, Difference Power and Software Power Top 5 hover panel (fictional data)"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
 
 To regenerate these images locally with fake data only, run `scripts/render-screenshots.sh` (compiles a temporary renderer in `/tmp`, never reads live battery or process data, and cleans up after itself).
 
 ## What's New
+
+### v1.5.1
+
+- **Difference Power row** — New highlighted `差值功耗 / Difference Power` row = Hardware Power − Software Power, shown only when both are live measurements; explains that it is the part of hardware power not attributed to the current user's processes (kernel/system daemons, other users' processes without root, GPU/ANE/DRAM/DCS, sampling-window differences).
+- **Short notes on the four power rows** — System, Hardware, Software and Difference Power each carry a concise note under the label; System Power also states that its gap to Hardware Power is the measurement-point difference (display, storage, peripherals, board/power-conversion losses outside the SoC package).
+- **Highlighted power figures** — The four power values use bold 13 pt rounded digits, primary labels and semantic tinted capsules (grey / green / blue / purple) matching their icons, standing out from secondary rows such as AC adapter output, charger spec and battery charging.
+- **Hover panel & detail view** — Both explain Difference Power and the System-vs-Hardware gap in full; README screenshots regenerated with fictional data only: the battery popover shows System 4.0 W, Hardware 2.0 W, Software 0.5 W and Difference 1.5 W; the hover panels reuse the same Hardware 2.0 W / Software 0.5 W / Difference 1.5 W telemetry.
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full version archive.
 
 ### v1.5.0
 
