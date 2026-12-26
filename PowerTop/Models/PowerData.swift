@@ -659,49 +659,28 @@ enum PowerAttribution {
         )
     }
 
-    /// Difference Power = Hardware Power − Software Power − the listed rails
-    /// that are part of the hardware total, clamped at 0.
+    /// Difference Power = Hardware Power − Software Power, clamped at 0.
     ///
-    /// - Rootless CLPC (total = Package): subtracts software plus GPU, ANE,
-    ///   DRAM and DCS; what remains is the unattributed CPU share plus the
-    ///   package remainder above the listed rails.
-    /// - Rootless Energy Model (total = sum of rails): subtracts software plus
-    ///   the listed non-CPU rails; what remains is the unattributed CPU share.
-    /// - Root mode (hardware total = root CPU + GPU + ANE + rootless DRAM + DCS
-    ///   + rootless-derived other package items): Software Power is the root
-    ///   all-process estimate apportioned over CPU + GPU + ANE only (it does not
-    ///   apportion DRAM/DCS), so the formula is
-    ///   Hardware − Software − listed DRAM − DCS. The CPU/GPU/ANE part is
-    ///   attributed to processes by the estimate and DRAM/DCS are listed and
-    ///   deducted, so what remains is the unlisted package remainder (Other
-    ///   package items: CLPC Package above its listed rails) plus any
-    ///   sampling-window difference — usually a small positive figure, no longer
-    ///   forced to ≈0. DRAM/DCS are not part of the difference. GPU/ANE are not
-    ///   deducted again because the estimate already covers them.
+    /// Both sides are the figures shown in the panel: Hardware Power is the
+    /// displayed total (root mode: mixed-source total = root CPU + GPU + ANE +
+    /// rootless DRAM + DCS + other package items; root off: CLPC package or
+    /// Energy Model sum) and Software Power is the displayed value (root mode:
+    /// the root all-process estimate apportioned over CPU + GPU + ANE; root
+    /// off: the kernel-measured current-user CPU energy). So the visible
+    /// identity always holds: Hardware Power = Software Power + Difference
+    /// Power. Nothing is deducted a second time — DRAM/DCS and the other
+    /// package items (root) or the listed GPU/ANE/DRAM/DCS rails and the
+    /// unattributed CPU share (root off) stay in the difference and remain
+    /// visible rail by rail in Hardware Power above.
     ///
-    /// Only real figures count: nil when hardware telemetry is missing or
-    /// software power is absent / estimated / not finite, so no fake 0 W is
-    /// ever shown.
+    /// Only real figures count: nil when hardware telemetry is missing or not
+    /// finite, or when software power is absent / estimated / not finite, so no
+    /// fake 0 W is ever shown. A real 0.0 is kept; negative gaps clamp to 0.
     static func differenceW(hardware: HardwarePowerReading?, software: SoftwarePowerReading?) -> Double? {
         guard let hardware, let total = hardware.totalW, total.isFinite else { return nil }
         guard let software, let softwareW = software.watts, softwareW.isFinite else { return nil }
-        let difference: Double
-        switch software.source {
-        case .rootEstimate:
-            var listedDRAMDCS = 0.0
-            for rail in [hardware.dramW, hardware.dcsW] {
-                if let rail, rail.isFinite { listedDRAMDCS += rail }
-            }
-            difference = total - softwareW - listedDRAMDCS
-        case .measured:
-            var listedNonCPURails = 0.0
-            for rail in [hardware.gpuW, hardware.aneW, hardware.dramW, hardware.dcsW] {
-                if let rail, rail.isFinite { listedNonCPURails += rail }
-            }
-            difference = total - softwareW - listedNonCPURails
-        case .estimated:
-            return nil
-        }
+        guard software.source != .estimated else { return nil }
+        let difference = total - softwareW
         guard difference.isFinite else { return nil }
         return max(0, difference)
     }

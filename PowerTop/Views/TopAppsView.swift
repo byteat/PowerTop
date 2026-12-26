@@ -8,7 +8,9 @@ import SwiftUI
 /// at the same indent, Outside the Package & Other (teal) — the two add up to
 /// the parent. Level 3 (+32 pt, inside Hardware's subtree): Software Power
 /// (indigo) and Difference Power (purple), because Hardware = Software +
-/// Difference + the listed DRAM/DCS (and GPU/ANE) rails. The hardware rails
+/// Difference — the difference is the whole remainder (DRAM/DCS and other
+/// package items in root mode; listed GPU/ANE/DRAM/DCS and unattributed CPU
+/// with root off), so Software + Difference adds up to Hardware. The hardware rails
 /// and the per-process list follow as compact secondary lists aligned with
 /// their parent label text; each title has one short 10 pt note. Full definitions and limits are not shown inline: each title
 /// carries a small exclamation-mark badge whose custom hover tooltip reveals
@@ -96,7 +98,8 @@ struct TopAppsView: View {
             //                    sibling
             //   level 3 (+32)    Software Power (with its process list) and
             //                    Difference Power — Hardware's own children:
-            //                    Hardware = Software + Difference + DRAM/DCS etc.
+            //                    Hardware = Software + Difference (the whole
+            //                    remainder, no second deduction of rails).
             // If Hardware Power is unavailable its subtree (Software and
             // Difference) is not shown; Outside still depends only on its own
             // data (Whole − Hardware).
@@ -144,8 +147,8 @@ struct TopAppsView: View {
                                 label: String(localized: "Difference Power"),
                                 value: String(format: "%.1f W", difference),
                                 note: monitor.rootPrecisionEnabled
-                                    ? String(localized: "Hardware − root estimate − DRAM/DCS;\nremainder is Other package items")
-                                    : String(localized: "Hardware − Software − listed GPU/ANE/DRAM/DCS rails"),
+                                    ? String(localized: "Hardware − root estimate (includes DRAM/DCS and Other package items)")
+                                    : String(localized: "Hardware − Software (includes listed GPU/ANE/DRAM/DCS)"),
                                 help: differenceHelp
                             )
                         }
@@ -568,9 +571,9 @@ struct TopAppsView: View {
 
     private var hardwareHelp: String {
         if monitor.rootPrecisionEnabled {
-            return String(localized: "Hardware Power is the parent: Hardware Power = Software Power (root estimate) + DRAM + DCS + Difference Power. A mixed-source total. CPU, GPU and ANE come from root powermetrics; DRAM, DCS and Other package items come from rootless IOReport (AppleCLPC, or Energy Model on older macOS). The two sources are sampled at slightly different moments. powermetrics reports no DRAM/DCS watts and no per-cluster E/P watts; clusters show frequency and active residency only. Missing items are left out of the total — nothing is filled with zeros.")
+            return String(localized: "Hardware Power is the parent: Hardware Power = Software Power + Difference Power. Software Power is the root estimate (CPU + GPU + ANE only); Difference Power holds DRAM, DCS and Other package items. A mixed-source total: root powermetrics gives CPU, GPU and ANE; rootless IOReport gives DRAM, DCS and Other package items (AppleCLPC; Energy Model on older macOS). The two sources are sampled at slightly different moments. powermetrics reports no DRAM/DCS or per-cluster E/P watts; clusters show frequency and active residency only. Missing items are left out — nothing is filled with zeros.")
         }
-        return String(localized: "Hardware Power is the parent: Hardware Power = Software Power + Difference Power + the listed GPU, ANE, DRAM and DCS rails. From IOReport energy counters: AppleCLPC on this Mac, Energy Model on older macOS. The SoC package total = CPU + GPU + ANE + DRAM + DCS + Other package items (Package minus the listed rails, derived). DRAM and DCS come from the same telemetry. No per-cluster E/P watts.")
+        return String(localized: "Hardware Power is the parent: Hardware Power = Software Power + Difference Power. Software Power is the kernel-measured CPU energy of the current user's processes (no GPU); Difference Power covers the remaining hardware total — the listed GPU, ANE, DRAM and DCS rails plus unattributed CPU. From IOReport energy counters: AppleCLPC on this Mac, Energy Model on older macOS. The SoC package total = CPU + GPU + ANE + DRAM + DCS + Other package items (Package minus the listed rails, derived). DRAM and DCS come from the same telemetry. No per-cluster E/P watts.")
     }
 
     private var softwareHelp: String {
@@ -582,9 +585,9 @@ struct TopAppsView: View {
 
     private var differenceHelp: String {
         if monitor.rootPrecisionEnabled {
-            return String(localized: "A child of Hardware Power. Difference = Hardware Power − Software Power (root estimate) − DRAM − DCS. CPU, GPU and ANE are already apportioned to processes by the estimate, and DRAM/DCS are listed and deducted. What remains is the unlisted package remainder (Other package items) plus sampling-window differences — usually small. The difference contains no DRAM/DCS and is not whole-machine loss; the gap between the whole machine and hardware is shown in Outside the Package & Other.")
+            return String(localized: "A child of Hardware Power. Difference = Hardware Power − Software Power. It includes the DRAM, DCS and Other package items that are not apportioned to processes, plus sampling-window differences between the two telemetry sources; these items are visible rail by rail in Hardware Power above. Hardware Power = Software Power + Difference Power. The gap between the whole machine and hardware is shown in Outside the Package & Other.")
         }
-        return String(localized: "A child of Hardware Power. Difference = Hardware Power − Software Power − the listed GPU, ANE, DRAM and DCS rails. What remains is the CPU portion not attributed to the current user's processes (kernel and system daemons, other users' processes, sampling-window differences), plus for CLPC the package remainder above the listed rails. Listed rails are not counted again.")
+        return String(localized: "A child of Hardware Power. Difference = Hardware Power − Software Power. It includes the listed GPU, ANE, DRAM and DCS rails (visible in Hardware Power above), the CPU portion not attributed to the current user's processes (kernel and system daemons, other users' processes, sampling-window differences), and for CLPC the package remainder above the listed rails. Hardware Power = Software Power + Difference Power.")
     }
 }
 
