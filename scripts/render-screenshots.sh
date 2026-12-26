@@ -71,8 +71,8 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
     <key>CFBundleDisplayName</key><string>PowerTop</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleShortVersionString</key><string>1.5.7</string>
-    <key>CFBundleVersion</key><string>36</string>
+    <key>CFBundleShortVersionString</key><string>1.5.8</string>
+    <key>CFBundleVersion</key><string>37</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict>
 </plist>
