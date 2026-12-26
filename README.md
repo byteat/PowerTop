@@ -66,9 +66,9 @@ open build/PowerTop.app
 |------------------|--------------|
 | <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="功耗分项悬停面板"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="设置悬停面板"></a> |
 
-| **详细参数 — 功耗与健康** | **详细参数 — 电芯与寿命** |
-|--------------------------|--------------------------|
-| <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="详细参数面板：功耗与电池健康"></a> | <a href="screenshot/panel-details-cells.png" target="_blank"><img src="screenshot/panel-details-cells.png" width="340" alt="详细参数面板：电芯数据与寿命统计"></a> |
+| **详细参数 — 功耗与健康** |
+|--------------------------|
+| <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="详细参数面板：功耗与电池健康"></a> |
 
 截图取自本机真实界面，序列号、设备信息与进程名已打码。更新说明与后续版本见 [Releases](https://github.com/byteat/PowerTop/releases)。
 

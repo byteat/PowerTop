@@ -66,9 +66,9 @@ open build/PowerTop.app
 |----------------------------|--------------------|
 | <a href="screenshot/panel-top-processes.png" target="_blank"><img src="screenshot/panel-top-processes.png" width="340" alt="Power breakdown hover panel"></a> | <a href="screenshot/panel-settings.png" target="_blank"><img src="screenshot/panel-settings.png" width="340" alt="Settings hover panel"></a> |
 
-| **Details Panel — Power & Health** | **Details Panel — Cells & Lifetime** |
-|------------------------------------|--------------------------------------|
-| <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="Details hover panel: power and battery health"></a> | <a href="screenshot/panel-details-cells.png" target="_blank"><img src="screenshot/panel-details-cells.png" width="340" alt="Details hover panel: cell data and lifetime stats"></a> |
+| **Details Panel — Power & Health** |
+|------------------------------------|
+| <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="Details hover panel: power and battery health"></a> |
 
 Screenshots are taken from a real Mac running PowerTop; battery serial number, chip identifier and process names are masked. For release notes and newer versions, see [Releases](https://github.com/byteat/PowerTop/releases).
 
