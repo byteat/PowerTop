@@ -192,7 +192,8 @@ struct DetailWindowView: View {
                 value: "\(batteryLevelPercent)%",
                 barValue: Double(batteryLevelPercent),
                 barTotal: 100,
-                barTint: batteryLevelBarTint
+                barTint: batteryLevelTint,
+                valueColor: batteryLevelTint
             )
             OverviewMetricRow(
                 label: String(localized: "Health"),
@@ -200,7 +201,8 @@ struct DetailWindowView: View {
                 highlight: data.batteryHealthPercent != nil,
                 barValue: data.batteryHealthPercent.map(Double.init),
                 barTotal: 100,
-                barTint: healthColor
+                barTint: healthColor,
+                valueColor: healthColor
             )
             OverviewMetricRow(
                 label: String(localized: "Cycle / Design Life"),
@@ -421,7 +423,7 @@ struct DetailWindowView: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.largeTitle)
                 .foregroundStyle(.orange)
-            Text(String(localized: "Built-in battery not detected. PowerTop requires a MacBook."))
+            Text(String(localized: "Built-in battery not detected. Mower requires a MacBook."))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -546,11 +548,11 @@ struct DetailWindowView: View {
         data.stateOfCharge ?? data.batteryPercent
     }
 
-    private var batteryLevelBarTint: Color {
+    /// Below 50% is orange, 50% and above is green (no red tier). Used for
+    /// the bar and the percentage text together.
+    private var batteryLevelTint: Color {
         let level = batteryLevelPercent
-        if level <= 20 { return .red }
-        if level <= 50 { return .orange }
-        return .green
+        return level < 50 ? .orange : .green
     }
 
     private var cycleCountBar: (Double, Double)? {
@@ -581,9 +583,9 @@ struct DetailWindowView: View {
 
     private var healthColor: Color {
         guard let h = data.batteryHealthPercent else { return .secondary }
-        if h >= 80 { return .green }
-        if h >= 60 { return .orange }
-        return .red
+        // Below 80% is orange, 80% and above is green (no red tier). Used for
+        // the section icon, bar and percentage text together.
+        return h >= 80 ? .green : .orange
     }
 
     private func seriesVoltageBalanceSummary(_ voltagesMV: [Int]) -> String? {
@@ -683,6 +685,9 @@ private struct OverviewMetricRow: View {
     var barValue: Double?
     var barTotal: Double = 100
     var barTint: Color = .accentColor
+    /// Optional explicit value colour (used by battery level and health so
+    /// the percentage follows the same orange/green threshold as the bar).
+    var valueColor: Color? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: DetailLayout.hSpacing) {
@@ -693,27 +698,25 @@ private struct OverviewMetricRow: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
 
-            // Always reserve bar width so rows stay aligned when a value is missing.
+            // Always reserve the bar column (80 × 18 pt, the height the hosted
+            // linear ProgressView occupied) so rows stay aligned when a value
+            // is missing. MetricBar draws the 6 pt capsule in the same shared
+            // component the popover uses (no NSProgressIndicator).
             Group {
-                if barValue != nil {
-                    ProgressView(value: progressValue, total: max(barTotal, 1))
-                        .progressViewStyle(.linear)
-                        .tint(barTint)
+                if let barValue {
+                    MetricBar(value: barValue, total: barTotal, tint: barTint)
                 } else {
-                    ProgressView(value: 0, total: 1)
-                        .progressViewStyle(.linear)
-                        .tint(.clear)
-                        .opacity(0)
+                    Color.clear
                 }
             }
-            .frame(width: DetailLayout.barWidth)
+            .frame(width: DetailLayout.barWidth, height: 18)
 
             Spacer(minLength: 8)
 
             Text(value)
                 .font(.system(size: 12, weight: highlight ? .bold : .regular, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(highlight ? .primary : .secondary)
+                .foregroundStyle(valueColor ?? (highlight ? Color.primary : Color.secondary))
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
@@ -721,10 +724,6 @@ private struct OverviewMetricRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var progressValue: Double {
-        guard let barValue, barTotal > 0 else { return 0 }
-        return min(max(barValue, 0), barTotal)
-    }
 }
 
 private struct DetailSubheading: View {

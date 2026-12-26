@@ -1,4 +1,4 @@
-/* PowerTop - 简体中文本地化 */
+/* Mower - 简体中文本地化 */
 
 // Power Source Description
 "AC Charging" = "AC 充电中";
@@ -43,7 +43,7 @@
 "Quit" = "退出";
 
 // Detail Window
-"PowerTop Details" = "PowerTop 详细参数";
+"Mower Details" = "Mower 详细参数";
 
 // Detail - Power Section
 "Current Power" = "当前电源";
@@ -134,7 +134,7 @@
 "Updated at %@" = "更新于 %@";
 
 // Hardware availability
-"Built-in battery not detected. PowerTop requires a MacBook." = "未检测到内置电池。PowerTop 仅支持 MacBook。";
+"Built-in battery not detected. Mower requires a MacBook." = "未检测到内置电池。Mower 仅支持 MacBook。";
 
 // 设置与新增功能
 "Settings" = "设置";
@@ -143,7 +143,7 @@
 "General" = "通用";
 "Show Battery Percentage" = "显示电量百分比";
 "Low Power Mode" = "低电量模式";
-"Low Power Mode can only be changed in System Settings. PowerTop follows the system state and turns amber while it is on." = "低电量模式只能在系统设置中更改。PowerTop 会跟随系统状态，开启时界面变为琥珀色。";
+"Low Power Mode can only be changed in System Settings. Mower follows the system state and turns amber while it is on." = "低电量模式只能在系统设置中更改。Mower 会跟随系统状态，开启时界面变为琥珀色。";
 "Open Battery Settings…" = "打开电池设置…";
 "Capacity (mAh)" = "容量（mAh）";
 "Energy (Wh)" = "能量（Wh）";
@@ -167,7 +167,7 @@
 "Removing the helper… Enter your administrator password in the system dialog." = "正在卸载 helper… 请在系统弹窗中输入管理员密码。";
 "Running · root powermetrics (experimental). Turn off to remove the helper and return to rootless readings." = "运行中 · root powermetrics（实验性）。关闭即可卸载 helper 并回退免 root 读数。";
 "The helper could not be installed or removed: %@. Rootless readings are unchanged." = "无法安装或卸载 helper：%@。免 root 读数不受影响。";
-"When on, PowerTop installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when PowerTop quits." = "开启后，PowerTop 会安装一个最小的 root LaunchDaemon，每秒运行一次 powermetrics，只写入 /Library/Application Support/PowerTop。它补充 CPU / GPU / ANE / 组合功耗与每进程 Energy Impact（含 GPU 时间与唤醒）。本机 powermetrics 不提供 DRAM/DCS 功耗或 E/P 分核瓦数，Energy Impact 是综合评分而非瓦数。关闭开关会卸载该 daemon 及其文件并回退到免 root 读数；退出 PowerTop 时 helper 自动停止。";
+"When on, Mower installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when Mower quits." = "开启后，Mower 会安装一个最小的 root LaunchDaemon，每秒运行一次 powermetrics，只写入 /Library/Application Support/PowerTop。它补充 CPU / GPU / ANE / 组合功耗与每进程 Energy Impact（含 GPU 时间与唤醒）。本机 powermetrics 不提供 DRAM/DCS 功耗或 E/P 分核瓦数，Energy Impact 是综合评分而非瓦数。关闭开关会卸载该 daemon 及其文件并回退到免 root 读数；退出 Mower 时 helper 自动停止。";
 
 // v1.5.3 - Whole-Machine Load hierarchy, child items and renamed copy
 "Whole-Machine Load" = "整机负载";

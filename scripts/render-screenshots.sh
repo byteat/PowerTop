@@ -41,6 +41,7 @@ SOURCES=(
   "$PROJECT_DIR/PowerTop/Services/PowerMonitor.swift"
   "$PROJECT_DIR/PowerTop/Views/CenterAlignedSymbol.swift"
   "$PROJECT_DIR/PowerTop/Views/PowerRowView.swift"
+  "$PROJECT_DIR/PowerTop/Views/MetricBar.swift"
   "$PROJECT_DIR/PowerTop/Views/MenuBarLabelView.swift"
   "$PROJECT_DIR/PowerTop/Views/PopoverView.swift"
   "$PROJECT_DIR/PowerTop/Views/DetailWindowView.swift"
@@ -60,7 +61,7 @@ echo "Compiling screenshot renderer..."
   "${SOURCES[@]}"
 
 # Minimal Info.plist: its OWN bundle identifier so UserDefaults never touches
-# the real PowerTop app's preferences.
+# the real Mower app's preferences.
 cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -68,12 +69,12 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
 <dict>
     <key>CFBundleExecutable</key><string>PowerTopShot</string>
     <key>CFBundleIdentifier</key><string>com.byteat.PowerTopShotRenderer</string>
-    <key>CFBundleName</key><string>PowerTop</string>
-    <key>CFBundleDisplayName</key><string>PowerTop</string>
+    <key>CFBundleName</key><string>Mower</string>
+    <key>CFBundleDisplayName</key><string>Mower</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleShortVersionString</key><string>1.0.2</string>
-    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>1.1.0</string>
+    <key>CFBundleVersion</key><string>4</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict>
 </plist>

@@ -77,7 +77,7 @@ struct PopoverView: View {
         HStack(spacing: 6) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
-            Text(String(localized: "Built-in battery not detected. PowerTop requires a MacBook."))
+            Text(String(localized: "Built-in battery not detected. Mower requires a MacBook."))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -361,16 +361,17 @@ struct PopoverView: View {
             .padding(.vertical, 8)
             .background { capsuleRowBackground() }
 
-            let levelTint: Color = data.batteryPercent <= 20
-                ? .red
-                : (data.batteryPercent <= 50 ? .orange : .green)
+            // Shared threshold for the icon, bar and percentage: below 50% is
+            // orange, 50% and above is green (no red tier).
+            let levelTint: Color = data.batteryPercent < 50 ? .orange : .green
             PopoverMetricBarRow(
                 icon: "battery.100",
                 iconColor: levelTint,
                 label: String(localized: "Battery Level"),
                 progress: Double(data.batteryPercent),
                 valueText: "\(data.batteryPercent)%",
-                barTint: levelTint
+                barTint: levelTint,
+                valueColor: levelTint
             )
 
             if let timeText = data.estimatedTimeRemainingText {
@@ -383,7 +384,9 @@ struct PopoverView: View {
             }
 
             if let health = data.batteryHealthPercent {
-                let healthTint: Color = health >= 80 ? .green : (health >= 60 ? .orange : .red)
+                // Shared threshold for the icon, bar and percentage: below 80%
+                // is orange, 80% and above is green (no red tier).
+                let healthTint: Color = health >= 80 ? .green : .orange
                 PopoverMetricBarRow(
                     icon: "heart.fill",
                     iconColor: healthTint,
@@ -500,7 +503,9 @@ private struct PopoverMetricBarRow: View {
     var total: Double = 100
     let valueText: String
     let barTint: Color
-    var valueColor: Color = .primary
+    /// Percentage colour; callers pass the same threshold tint as the bar and
+    /// icon so the number can never disagree with the fill.
+    let valueColor: Color
 
     var body: some View {
         HStack(alignment: .center, spacing: PowerLayout.iconSpacing) {
@@ -512,9 +517,12 @@ private struct PopoverMetricBarRow: View {
                 .frame(width: Self.labelWidth, alignment: .leading)
                 .lineLimit(1)
 
-            ProgressView(value: min(max(progress, 0), total), total: max(total, 1))
-                .progressViewStyle(.linear)
-                .tint(barTint)
+            // Self-drawn capsule bar (no NSProgressIndicator); reserve the
+            // same 18 pt row height the hosted linear ProgressView occupied so
+            // the popover's vertical layout is unchanged.
+            MetricBar(value: progress, total: total, tint: barTint)
+                .frame(maxWidth: .infinity)
+                .frame(height: 18)
 
             Text(valueText)
                 .fontWeight(.medium)

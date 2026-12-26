@@ -181,9 +181,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
     private func applyTooltip(on button: NSStatusBarButton) {
         let tip: String
         if monitor.isDataAvailable {
-            tip = "PowerTop · \(monitor.currentData.batteryPercent)% · \(monitor.currentData.menuBarPowerText)"
+            tip = "Mower · \(monitor.currentData.batteryPercent)% · \(monitor.currentData.menuBarPowerText)"
         } else {
-            tip = String(localized: "Built-in battery not detected. PowerTop requires a MacBook.")
+            tip = String(localized: "Built-in battery not detected. Mower requires a MacBook.")
         }
         button.toolTip = tip
         button.setAccessibilityLabel(tip)
@@ -258,8 +258,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
             self.reanchorPending = false
             guard self.popover.isShown, let button = self.statusItem.button else { return }
             button.window?.contentView?.layoutSubtreeIfNeeded()
+            // The popover is already on screen. Calling show(relativeTo:of:
+            // preferredEdge:) again would re-present it (restarting its
+            // appearance transition and flashing the content); while shown,
+            // only the anchor rectangle moves.
             self.popover.positioningRect = button.bounds
-            self.popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
     }
 
@@ -346,7 +349,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         if detailWindow == nil {
             let hosting = NSHostingController(rootView: DetailWindowView(monitor: monitor))
             let window = NSWindow(contentViewController: hosting)
-            window.title = String(localized: "PowerTop Details")
+            window.title = String(localized: "Mower Details")
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.setContentSize(NSSize(width: DetailWindowView.preferredWidth, height: 640))
             window.isReleasedWhenClosed = false

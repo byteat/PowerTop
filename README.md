@@ -1,11 +1,11 @@
-# PowerTop
+# Mower
 
 **简体中文** | [English](README.en.md)
 
 一款轻量 macOS 菜单栏应用，实时查看 MacBook 当前的耗电情况。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.2-blue" />
+  <img src="https://img.shields.io/badge/version-1.1.0-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -18,6 +18,7 @@
 - **功耗分项查看** — 整机负载拆分为硬件功耗、软件功耗、差值功耗与封装外各项。
 - **进程功耗排行** — 查看最耗电的进程及其估算功率。
 - **充电器与电池信息** — 充电器功率与负载率、电量、健康度、温度、循环次数、充电上限，以及预计剩余或充满时间。
+- **电量与健康度着色** — 电量低于 50%、健康度低于 80% 时，进度条、图标与百分比数字显示橙色；达到阈值显示绿色。
 - **电芯与寿命数据** — 电芯组合与逐节读数，容量（mAh）与能量（Wh）并排展示，以及寿命统计。
 - **低电量模式提醒** — 跟随系统低电量模式，开启时界面提示变为琥珀色。
 - **Liquid Glass 外观** — macOS 26 及以上使用系统 Liquid Glass 效果，旧系统回退为半透明材质。
@@ -30,10 +31,10 @@
 
 ### 下载安装（推荐）
 
-前往 [Releases](https://github.com/byteat/PowerTop/releases) 下载最新版本的 `PowerTop.zip`：
+前往 [Releases](https://github.com/byteat/PowerTop/releases) 下载最新版本的 `Mower.zip`：
 
 1. 解压文件。
-2. 把 `PowerTop.app` 拖入「应用程序」文件夹。
+2. 把 `Mower.app` 拖入「应用程序」文件夹。
 3. 首次启动：右键点击应用 → **打开**（应用未签名）。
 
 ### 从源码构建
@@ -42,7 +43,7 @@
 git clone https://github.com/byteat/PowerTop.git
 cd PowerTop
 bash build.sh
-open build/PowerTop.app
+open build/Mower.app
 ```
 
 ## 系统要求
@@ -52,7 +53,7 @@ open build/PowerTop.app
 
 ## 使用方法
 
-1. 点击菜单栏中的 PowerTop 图标打开主面板。
+1. 点击菜单栏中的 Mower 图标打开主面板。
 2. 悬停「整机负载」查看功耗分项，悬停「详细参数」查看电池健康与电芯数据。
 3. 悬停「设置」调整菜单栏选项、登录自启或高精度能耗；「退出」在主面板底部。
 

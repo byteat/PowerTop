@@ -3,7 +3,7 @@ set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="$PROJECT_DIR/build"
-APP_NAME="PowerTop"
+APP_NAME="Mower"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 EXECUTABLE="$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
@@ -41,6 +41,7 @@ SWIFT_FILES=(
     "$PROJECT_DIR/PowerTop/Services/PowerMonitor.swift"
     "$PROJECT_DIR/PowerTop/Views/CenterAlignedSymbol.swift"
     "$PROJECT_DIR/PowerTop/Views/PowerRowView.swift"
+    "$PROJECT_DIR/PowerTop/Views/MetricBar.swift"
     "$PROJECT_DIR/PowerTop/Views/MenuBarLabelView.swift"
     "$PROJECT_DIR/PowerTop/Views/PopoverView.swift"
     "$PROJECT_DIR/PowerTop/Views/DetailWindowView.swift"

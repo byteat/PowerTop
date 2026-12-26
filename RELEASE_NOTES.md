@@ -1,6 +1,14 @@
 # 更新说明 / Release Notes
 
-PowerTop · macOS 菜单栏电源与电池监控应用
+Mower · macOS 菜单栏电源与电池监控应用
+
+## v1.1.0
+
+| 中文 | English |
+| --- | --- |
+| 修复深色模式下主面板电量、健康度百分比条闪烁：改用自绘胶囊进度条，并修正已显示面板的重定位，不再重复呈现。 | Fixed battery level and health percentage bars flickering in dark mode: they now use a self-drawn capsule bar, and an already visible popover is repositioned without being presented again. |
+| 电量与健康度着色统一：电量低于 50% 为橙色、50% 及以上为绿色；健康度低于 80% 为橙色、80% 及以上为绿色；进度条、图标与百分比数字使用同一阈值，取消红色档。 | Unified battery and health colours: battery below 50% is orange and 50% or above is green; health below 80% is orange and 80% or above is green; bar, icon and percentage use the same threshold, with no red tier. |
+| 应用更名为 Mower（原 PowerTop）。 | Renamed the app to Mower (formerly PowerTop). |
 
 ## v1.0.2
 
@@ -15,4 +23,4 @@ PowerTop · macOS 菜单栏电源与电池监控应用
 | 实验性高精度能耗：默认关闭，在设置中开启并需一次管理员授权；补充更高精度功耗与全部进程能耗估算（属于估算结果，非精确电表读数），关闭即卸载后台服务并恢复常规读数。 | Experimental High-Precision Energy: off by default, enabled in Settings with one administrator authorization; adds higher-precision power and per-process energy estimates (estimates, not exact meter readings), and turning it off removes the service and restores standard readings. |
 
 **系统要求 / Requirements**：内置电池的 Apple 芯片 MacBook，macOS 14 及以上 / Apple Silicon MacBook with a built-in battery, macOS 14+.
-**安装 / Install**：下载 `PowerTop.zip`，解压后将 `PowerTop.app` 拖入「应用程序」，首次启动右键 → 打开（应用未签名）/ Download `PowerTop.zip`, unzip and move `PowerTop.app` to `/Applications`; first launch via right-click → Open (unsigned).
+**安装 / Install**：下载 `Mower.zip`，解压后将 `Mower.app` 拖入「应用程序」，首次启动右键 → 打开（应用未签名）/ Download `Mower.zip`, unzip and move `Mower.app` to `/Applications`; first launch via right-click → Open (unsigned).

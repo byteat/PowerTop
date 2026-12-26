@@ -1,4 +1,4 @@
-/* PowerTop - English Localization */
+/* Mower - English Localization */
 
 // Power Source Description
 "AC Charging" = "AC Charging";
@@ -43,7 +43,7 @@
 "Quit" = "Quit";
 
 // Detail Window
-"PowerTop Details" = "PowerTop Details";
+"Mower Details" = "Mower Details";
 
 // Detail - Power Section
 "Current Power" = "Current Power";
@@ -134,7 +134,7 @@
 "Updated at %@" = "Updated at %@";
 
 // Hardware availability
-"Built-in battery not detected. PowerTop requires a MacBook." = "Built-in battery not detected. PowerTop requires a MacBook.";
+"Built-in battery not detected. Mower requires a MacBook." = "Built-in battery not detected. Mower requires a MacBook.";
 
 // Settings & new features
 "Settings" = "Settings";
@@ -143,7 +143,7 @@
 "General" = "General";
 "Show Battery Percentage" = "Show Battery Percentage";
 "Low Power Mode" = "Low Power Mode";
-"Low Power Mode can only be changed in System Settings. PowerTop follows the system state and turns amber while it is on." = "Low Power Mode can only be changed in System Settings. PowerTop follows the system state and turns amber while it is on.";
+"Low Power Mode can only be changed in System Settings. Mower follows the system state and turns amber while it is on." = "Low Power Mode can only be changed in System Settings. Mower follows the system state and turns amber while it is on.";
 "Open Battery Settings…" = "Open Battery Settings…";
 "Capacity (mAh)" = "Capacity (mAh)";
 "Energy (Wh)" = "Energy (Wh)";
@@ -167,7 +167,7 @@
 "Removing the helper… Enter your administrator password in the system dialog." = "Removing the helper… Enter your administrator password in the system dialog.";
 "Running · root powermetrics (experimental). Turn off to remove the helper and return to rootless readings." = "Running · root powermetrics (experimental). Turn off to remove the helper and return to rootless readings.";
 "The helper could not be installed or removed: %@. Rootless readings are unchanged." = "The helper could not be installed or removed: %@. Rootless readings are unchanged.";
-"When on, PowerTop installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when PowerTop quits." = "When on, PowerTop installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when PowerTop quits.";
+"When on, Mower installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when Mower quits." = "When on, Mower installs a small root LaunchDaemon that runs powermetrics every second and writes only to /Library/Application Support/PowerTop. It adds CPU / GPU / ANE / combined power and per-process Energy Impact (including GPU time and wakeups). powermetrics does not expose DRAM/DCS power or per-cluster E/P watts on this Mac, and Energy Impact is a composite score, not watts. Turning off removes the daemon and its files and returns to rootless readings. The helper stops when Mower quits.";
 
 // v1.5.3 - Whole-Machine Load hierarchy, child items and renamed copy
 "Whole-Machine Load" = "Whole-Machine Load";
