@@ -44,7 +44,7 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 
 | 读数 | 来源 | 实测还是估算 | 关系与边界 |
 |------|------|--------------|------------|
-| 整机负载（电池侧） | `AppleSmartBattery` → `PowerTelemetryData` | macOS 电池侧整机遥测 | 顶层总量；不是下方各行相加 |
+| 整机负载（电池侧） | `AppleSmartBattery` → `PowerTelemetryData` | macOS 电池侧整机遥测 | 顶层总量；整机负载 = 硬件功耗 + 封装外及其他（封装外各项未逐项测量） |
 | 硬件功耗 / SoC 封装合计 + CPU、GPU、ANE、DRAM、DCS | IOReport 能耗计数器：macOS 27+ 用 AppleCLPC，其余用 Energy Model；root 模式为 powermetrics CPU + GPU + ANE，DRAM/DCS 始终来自免 root 遥测 | 厂商遥测估算（累计能量增量 ÷ 实际间隔），不是物理功率计 | root 关闭：CLPC Package 含 DRAM/DCS；Package 比五项分项合计高 0.05 W 以上时追加派生行「其他封装项（Package − 分项合计）」。root 开启：仅 CPU + GPU + ANE，不含两行免 root DRAM/DCS |
 | 封装外及其他（始终可见） | 整机负载 − 硬件功耗（`max(0, 整机 − 硬件合计)`） | 派生值（封装外各项未逐项测量） | 屏幕、键盘背光、存储、外设、Wi-Fi、主板与电源转换损耗等的合计，无法拆分；root 25.3 − 4.5 = 20.8 W，root 关闭 10.7 − 9.1 = 1.6 W。任一侧缺失或非有限时隐藏该行，负数钳到 0，绝不显示假值。整机负载 = 硬件功耗 + 封装外及其他 |
 | 软件功耗（root 关闭） | `proc_pid_rusage` 每进程 CPU 能耗计数器（`ri_energy_nj`） | 当前用户进程的 CPU 能耗实测，不含 GPU；不可用时回退估算并标注 | 当前用户 CPU 能耗子集；行下列表是该实测中最高的 5 个进程（CPU 瓦数）。root 开启时不再作为软件功耗显示值，只在标题说明中作参考口径 |
