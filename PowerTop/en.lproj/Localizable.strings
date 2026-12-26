@@ -58,7 +58,7 @@
 "System Input Voltage" = "System Input Voltage";
 "System Input Current" = "System Input Current";
 "Estimation Mode — telemetry unavailable" = "Estimation Mode — telemetry unavailable";
-"Est. Time to Empty" = "Est. Time to Empty";
+"Time Until Empty" = "Time Until Empty";
 "Est. Time to Full" = "Est. Time to Full";
 "Est. Time to %d%%" = "Est. Time to %d%%";
 "macOS setting" = "macOS setting";
@@ -186,10 +186,8 @@
 "Score %.0f" = "Score %.0f";
 "DCS (rootless telemetry)" = "DCS (rootless telemetry)";
 "DRAM (rootless telemetry)" = "DRAM (rootless telemetry)";
-"Data may be stale · waiting for an update" = "Data may be stale · waiting for an update";
 "Waiting for the first sample…" = "Waiting for the first sample…";
 
-"Enabled · data may be stale, waiting for an update…" = "Enabled · data may be stale, waiting for an update…";
 
 // v1.5.7 - difference excludes listed rails, root estimate single process list, unmeasured residual copy
 "Other package items (Package − rails, derived)" = "Other package items (Package − rails, derived)";

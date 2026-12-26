@@ -433,7 +433,6 @@ struct PowerData {
 
     private var computedTimeToEmptyMinutes: Int? {
         guard !isConnectingAC, !isBatteryCharging else { return nil }
-        guard !effectiveIsOnAC || isSupplementalDischarge else { return nil }
         guard let energyWh = remainingEnergyWh, let powerW = dischargePowerForEstimateW else { return nil }
         return Self.minutesFromEnergy(energyWh: energyWh, powerW: powerW)
     }
@@ -465,10 +464,8 @@ struct PowerData {
             }
             return validAvgTimeToFullMinutes ?? computedTimeToFullMinutes
         }
-        if !effectiveIsOnAC || isSupplementalDischarge {
-            return validAvgTimeToEmptyMinutes ?? computedTimeToEmptyMinutes
-        }
-        return nil
+        guard !isConnectingAC else { return nil }
+        return validAvgTimeToEmptyMinutes ?? computedTimeToEmptyMinutes
     }
 
     /// True when macOS did not supply a valid AvgTimeTo* value and we used our own model.
@@ -494,7 +491,7 @@ struct PowerData {
             }
             return String(localized: "Est. Time to Full")
         }
-        return String(localized: "Est. Time to Empty")
+        return String(localized: "Time Until Empty")
     }
 
     private static func formatDuration(minutes: Int) -> String {

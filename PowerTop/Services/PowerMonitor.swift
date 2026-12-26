@@ -68,16 +68,16 @@ final class PowerMonitor {
     private var rootLastMTime: Date?
     private var rootLastSize: UInt64 = 0
 
-    /// Freshness of the cached root sample. Used only for the small "data may
-    /// be stale · waiting for an update" hint — never for hiding the section
-    /// or switching hardware back to rootless while root mode is on.
+    /// Freshness of the cached root sample. Internal diagnostics only — never
+    /// hides the root section or switches hardware back to rootless while root
+    /// mode is on, and never shown as a stale hint in the UI.
     var rootReadingFresh: Bool {
         rootReading?.isFresh() ?? false
     }
 
     /// True while root mode is on and the cached sample has aged past the
-    /// freshness window (helper slow or stalled). The cached values stay on
-    /// screen; the UI adds a secondary stale hint.
+    /// freshness window (helper slow or stalled). Internal state only; the
+    /// cached values stay on screen without any stale hint.
     var isRootReadingStale: Bool {
         rootPrecisionEnabled && rootReading != nil && !rootReadingFresh
     }

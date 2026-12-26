@@ -49,10 +49,10 @@ struct RootPowermetricsReading: Equatable {
     let sampledAt: Date
     let elapsedNs: UInt64?
 
-    /// Freshness window for the "data may be stale · waiting for an update"
-    /// hint. It never hides the root section or switches hardware back to
-    /// rootless: while root mode is on the last valid sample stays on screen
-    /// (PowerMonitor keeps it as a sticky cache).
+    /// Freshness window for internal diagnostics. It never hides the root
+    /// section or switches hardware back to rootless: while root mode is on
+    /// the last valid sample stays on screen (PowerMonitor keeps it as a
+    /// sticky cache).
     func isFresh(now: Date = Date()) -> Bool {
         now.timeIntervalSince(sampledAt) >= -1.0 && now.timeIntervalSince(sampledAt) < 5.0
     }

@@ -501,17 +501,11 @@ struct TopAppsView: View {
     /// secondary single-line truncated names and score column, 11 pt medium
     /// rounded indigo ≈W column right-aligned, 2 pt rows, left edge aligned
     /// with the child label text. Sticky: placeholder until the first sample,
-    /// cached rows afterwards with a small stale hint when the helper is slow.
+    /// cached rows afterwards even if the helper is slow (no stale hint).
     @ViewBuilder
     private var rootSoftwareList: some View {
         if let root = monitor.rootReading {
             VStack(alignment: .leading, spacing: 0) {
-                if monitor.isRootReadingStale {
-                    Text(String(localized: "Data may be stale · waiting for an update"))
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 2)
-                }
                 if root.estimatedTotalW == nil {
                     Text(String(localized: "No usable sample yet · waiting for an update"))
                         .font(.system(size: 11))

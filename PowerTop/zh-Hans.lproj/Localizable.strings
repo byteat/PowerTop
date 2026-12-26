@@ -58,7 +58,7 @@
 "System Input Voltage" = "系统输入电压";
 "System Input Current" = "系统输入电流";
 "Estimation Mode — telemetry unavailable" = "估算模式 — 遥测数据不可用";
-"Est. Time to Empty" = "预计剩余时间";
+"Time Until Empty" = "电量耗尽时间";
 "Est. Time to Full" = "预计充满时间";
 "Est. Time to %d%%" = "预计充至 %d%%";
 "macOS setting" = "系统设置";
@@ -186,10 +186,8 @@
 "Score %.0f" = "评分 %.0f";
 "DCS (rootless telemetry)" = "DCS（免 root 遥测）";
 "DRAM (rootless telemetry)" = "DRAM（免 root 遥测）";
-"Data may be stale · waiting for an update" = "数据可能已过期 · 等待更新";
 "Waiting for the first sample…" = "等待首个采样…";
 
-"Enabled · data may be stale, waiting for an update…" = "已启用 · 数据可能已过期，等待更新…";
 
 // v1.5.7 - difference excludes listed rails, root estimate single process list, unmeasured residual copy
 "Other package items (Package − rails, derived)" = "其他封装项（Package − 分项合计，派生）";
