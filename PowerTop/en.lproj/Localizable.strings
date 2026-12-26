@@ -57,8 +57,8 @@
 "Historical Averages" = "Historical Averages";
 "Avg Wall Outlet Power" = "Avg Wall Outlet Power";
 "Avg Adapter Loss" = "Avg Adapter Loss";
-"Charger Output Voltage" = "Charger Output Voltage";
-"Charger Output Current" = "Charger Output Current";
+"System Input Voltage" = "System Input Voltage";
+"System Input Current" = "System Input Current";
 "Estimation Mode — telemetry unavailable" = "Estimation Mode — telemetry unavailable";
 "Est. Time to Empty" = "Est. Time to Empty";
 "Est. Time to Full" = "Est. Time to Full";

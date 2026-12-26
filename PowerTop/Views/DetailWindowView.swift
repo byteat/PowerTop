@@ -173,13 +173,13 @@ struct DetailWindowView: View {
             if data.effectiveIsOnAC && !data.isConnectingAC {
                 if let sv = data.systemVoltageMV {
                     DetailRow(
-                        label: String(localized: "Charger Output Voltage"),
+                        label: String(localized: "System Input Voltage"),
                         value: String(format: "%.2f V", Double(sv) / 1000.0)
                     )
                 }
                 if let sc = data.systemCurrentMA {
                     DetailRow(
-                        label: String(localized: "Charger Output Current"),
+                        label: String(localized: "System Input Current"),
                         value: String(format: "%.3f A", Double(sc) / 1000.0)
                     )
                 }

@@ -22,9 +22,9 @@ struct BatteryParallelCellCurrent: Equatable {
 
 struct PowerData {
     // Core power metrics
-    let systemPowerW: Double          // SystemLoad / 1000 — actual system consumption
+    let systemPowerW: Double          // SystemPowerIn / 1000 on AC — the system's own consumption
     let batteryPowerW: Double         // BatteryPower / 1000 — positive=discharge, negative=charge
-    let acInputW: Double              // SystemPowerIn / 1000 — total DC from charger
+    let acInputW: Double              // SystemLoad / 1000 on AC — total DC from the charger (System + battery charge)
     let acAdapterWattage: Int
     let batteryPercent: Int
     let isOnAC: Bool
@@ -200,7 +200,8 @@ struct PowerData {
         connectionPhase == .onBattery || !isOnAC
     }
 
-    /// AC input used for state logic — zero when unplugged or still connecting.
+    /// AC adapter total output used for state logic — zero when unplugged or still connecting.
+    /// `SystemLoad` on AC = `SystemPowerIn` (system consumption) + `|BatteryPower|` (charging).
     var effectiveACInputW: Double {
         if clearlyOnBattery || isConnectingAC { return 0 }
         return isOnAC ? acInputW : 0
@@ -215,8 +216,8 @@ struct PowerData {
         return connectionPhase == .onAC
     }
 
-    /// Effective AC output in watts.
-    /// Uses SystemPowerIn when available; estimates when SystemPowerIn is 0 or outdated.
+    /// Effective AC adapter output in watts (`SystemLoad` on AC).
+    /// Falls back to System + battery charge only if telemetry omitted the total.
     var effectiveACOutputW: Double {
         if !effectiveIsOnAC || isConnectingAC { return 0 }
         if effectiveACInputW > 0 { return effectiveACInputW }
@@ -231,7 +232,7 @@ struct PowerData {
     }
 
     /// Whether the battery is actively charging.
-    /// AC input exceeding system load means surplus is charging the battery.
+    /// `SystemLoad` (AC output) exceeding `SystemPowerIn` (system consumption) means surplus charges the battery.
     var isBatteryCharging: Bool {
         if clearlyOnBattery || isConnectingAC { return false }
         if isBatteryDischarging { return false }
@@ -616,6 +617,111 @@ struct PowerData {
 
 /// Power attribution helpers shared by the popover, hover panel and detail view.
 enum PowerAttribution {
+    /// Maps raw `AppleSmartBattery.PowerTelemetryData` (milliwatts / milliamps / millivolts)
+    /// to the displayed watts, preserving energy conservation on AC:
+    ///
+    ///     SystemLoad = SystemPowerIn + |BatteryPower|   (charging)
+    ///     AC adapter output (SystemLoad) = System consumption (SystemPowerIn) + Battery charge (|BatteryPower|)
+    ///
+    /// Measured on this Mac (mW): `SystemLoad = 41653`, `SystemPowerIn = 11934`,
+    /// `BatteryPower = -29719` → 41.653 = 11.934 + 29.719; `SystemVoltageIn × SystemCurrentIn`
+    /// = 11.950 W confirms `SystemPowerIn` is the system's own consumption, not the charger output.
+    /// User report 12 / 15 / 27 W is the same identity: 27 = 12 + 15.
+    ///
+    /// On battery (unplugged), `SystemLoad` carries the system's own load and `SystemPowerIn` is 0.
+    /// Battery sign convention: positive = discharge, negative = charge. `BatteryPower` is preferred
+    /// over `Amperage × Voltage` (different sampling path; e.g. −7.321 W vs −8.229 W on this Mac),
+    /// because it is the exact term in the `SystemLoad` identity.
+    ///
+    /// Pure so the harness can test fixed real samples and synthetic samples for every state.
+    static func resolveTelemetry(
+        isOnAC: Bool,
+        systemLoadMW: Int,
+        systemPowerInMW: Int,
+        batteryPowerMW: Int,
+        amperageMA: Int?,
+        voltageMV: Int?,
+        systemVoltageInMV: Int?,
+        systemCurrentInMA: Int?
+    ) -> (systemPowerW: Double, batteryPowerW: Double, acInputW: Double) {
+        let threshold = 0.3
+        let systemLoadW = Double(systemLoadMW) / 1000.0
+        let systemPowerInW = Double(systemPowerInMW) / 1000.0
+        let batteryW = Double(batteryPowerMW) / 1000.0
+        let amperageW: Double? = {
+            guard let a = amperageMA, let v = voltageMV, a != 0, v > 0 else { return nil }
+            return Double(a) * Double(v) / 1_000_000.0
+        }()
+        // On AC: SystemLoad is the charger's total output; SystemPowerIn is the system's own draw.
+        // On battery: no AC output; SystemLoad is the system's load from the battery.
+        let acOutputW = isOnAC ? max(0, systemLoadW) : 0
+
+        let chargeRate: Double? = {
+            if batteryW < -threshold { return abs(batteryW) }
+            if let a = amperageW, a < -threshold { return abs(a) }
+            return nil
+        }()
+        let dischargeRate: Double? = {
+            if batteryW > threshold { return batteryW }
+            if let a = amperageW, a > threshold { return a }
+            return nil
+        }()
+
+        enum Flow { case charging(Double), discharging(Double), idle }
+        let flow: Flow = {
+            if isOnAC {
+                if let chargeRate { return .charging(chargeRate) }
+                if let dischargeRate { return .discharging(dischargeRate) }
+                if acOutputW > systemPowerInW + threshold {
+                    return .charging(acOutputW - systemPowerInW)
+                }
+                return .idle
+            }
+            if let dischargeRate { return .discharging(dischargeRate) }
+            if let chargeRate { return .charging(chargeRate) }
+            return .idle
+        }()
+
+        var systemPowerW = 0.0
+        var batteryPowerW = 0.0
+        switch flow {
+        case .charging(let rate):
+            batteryPowerW = -rate
+            if isOnAC {
+                systemPowerW = systemPowerInW > 0 ? systemPowerInW : max(0, acOutputW - rate)
+            } else {
+                systemPowerW = abs(systemLoadW) > 0 ? abs(systemLoadW) : rate
+            }
+        case .discharging(let rate):
+            batteryPowerW = rate
+            if isOnAC {
+                // AC output + battery supplement = system consumption.
+                systemPowerW = systemPowerInW > 0 ? systemPowerInW : acOutputW + rate
+            } else {
+                systemPowerW = abs(systemLoadW) > 0 ? abs(systemLoadW) : rate
+            }
+        case .idle:
+            batteryPowerW = batteryW
+            if isOnAC {
+                systemPowerW = systemPowerInW > 0 ? systemPowerInW : acOutputW
+            } else {
+                systemPowerW = abs(systemLoadW) > 0 ? abs(systemLoadW) : abs(batteryW)
+            }
+        }
+
+        // SystemVoltageIn × SystemCurrentIn is the system-side input, confirming SystemPowerIn.
+        if systemPowerW == 0, let sv = systemVoltageInMV, let sc = systemCurrentInMA, sv > 0, sc > 0 {
+            systemPowerW = Double(sv) * Double(sc) / 1_000_000.0
+        }
+        if !isOnAC, systemPowerW == 0, abs(systemLoadW) > 0 {
+            systemPowerW = abs(systemLoadW)
+        }
+        if !isOnAC, systemPowerW == 0, batteryPowerW > 0 {
+            systemPowerW = batteryPowerW
+        }
+        return (systemPowerW, batteryPowerW, acOutputW)
+    }
+
     /// Mixed-source hardware reading for root mode.
     ///
     /// Root mode's Hardware Power total includes DRAM/DCS: powermetrics does
