@@ -20,7 +20,7 @@ private let fakeTopApps: [AppPowerSample] = [
 /// Synthetic hardware telemetry for screenshots only (never read from IOReport here).
 private let fakeHardwareIdle = HardwarePowerReading(
     source: .clpc, cpuW: 2.90, gpuW: 2.10, aneW: 0.00, dramW: 1.30, dcsW: 1.50,
-    packageW: 9.06, efficiencyW: nil, performanceW: nil,
+    packageW: 9.14, efficiencyW: nil, performanceW: nil,
     sampledAt: Date(timeIntervalSince1970: 1_800_000_000)
 )
 private func makeFakeData(
@@ -322,7 +322,7 @@ struct ScreenshotRendererMain {
 
         ok = renderPNG(
             name: "panel-top-processes.png", outputDir: outputDir,
-            windowSize: NSSize(width: 416, height: 562)
+            windowSize: NSSize(width: 416, height: 658)
         ) { hoverPanelCard(TopAppsView(monitor: richMonitor)) } && ok
 
         ok = renderPNG(

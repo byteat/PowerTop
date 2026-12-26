@@ -197,9 +197,6 @@
 "root measured · powermetrics (experimental)" = "root 实测 · powermetrics（实验性）";
 "Measured in kernel · current-user CPU energy only, no GPU" = "内核实测 · 仅当前用户进程 CPU 能耗，不含 GPU";
 "Estimated · CPU share × whole-machine load" = "估算 · CPU 占比 × 整机负载";
-"Hardware − Software · part not attributed to the current user's processes" = "硬件 − 软件 · 未归属到当前用户进程的部分";
-"Difference Power = Hardware Power − Software Power: kernel/system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences." = "差值功耗 = 硬件功耗 − 软件功耗：包含内核/系统守护进程、其他用户进程、不按进程归属的 GPU/ANE/DRAM/DCS 单元，以及采样时间窗差异。";
-"Whole-Machine Load − Hardware Power = measurement-point difference: display, storage, peripherals and board/power-conversion losses outside the SoC package." = "整机负载 − 硬件功耗 = 测量点差：屏幕、存储、外设、主板/电源转换损耗等不在 SoC 封装内。";
 "Software Power is estimated from CPU share × whole-machine load because the kernel counters are unavailable; not official per-app watts." = "内核计数器不可用，软件功耗按 CPU 占比 × 整机负载估算；非 Apple 官方每 App 瓦数。";
 
 // v1.5.6 - sticky root per-process energy section, Chinese copy, explicit rootless DRAM/DCS labels
@@ -211,8 +208,15 @@
 "DRAM (rootless telemetry)" = "DRAM（免 root 遥测）";
 "Data may be stale · waiting for an update" = "数据可能已过期 · 等待更新";
 "Waiting for the first sample…" = "等待首个采样…";
-"Per-Process Energy · root measured (experimental)" = "进程能耗 · root 实测（实验性）";
-"Energy Impact score (CPU/GPU time + wakeups, not watts); ≈W = score share × hardware CPU+GPU+ANE total, all root-visible processes. Unlike Software Power (current-user CPU, no GPU), it includes system/GPU; ranking only, not additive with other rows." = "能耗评分（CPU/GPU 时间+唤醒，非瓦数）；≈W = 评分占比 × 硬件 CPU+GPU+ANE 合计，含全部 root 可见进程。软件功耗为内核实测当前用户 CPU（不含 GPU）；含系统/GPU，勿与硬件/软件行加减，仅看谁耗电。";
-"Root mode: Hardware Power total is the powermetrics CPU + GPU + ANE sum and excludes the DRAM/DCS rows above (rootless telemetry, shown for reference only); powermetrics reports no DRAM/DCS watts or per-cluster E/P watts. Energy Impact is a composite score, not watts; its watt column is an estimate by share of combined power covering every process root can see." = "root 模式：硬件功耗合计为 powermetrics 的 CPU + GPU + ANE 之和，不含上方免 root 遥测的 DRAM/DCS 两行（仅供参考）；powermetrics 不提供 DRAM/DCS 瓦数与 E/P 分核瓦数。Energy Impact 是综合评分而非瓦数，其瓦数列为按占比分摊组合功率的估算，覆盖 root 可见的全部进程。";
 
 "Enabled · data may be stale, waiting for an update…" = "已启用 · 数据可能已过期，等待更新…";
+
+// v1.5.7 - difference excludes listed rails, root estimate single process list, unmeasured residual copy
+"Hardware − Software − listed GPU/ANE/DRAM/DCS rails" = "硬件 − 软件 − 已单列的 GPU/ANE/DRAM/DCS 分项";
+"Other package items (Package − rails, derived)" = "其他封装项（Package − 分项合计，派生）";
+"Measured in kernel · current-user CPU energy only; per-process estimates below in All-Process Energy" = "内核实测 · 仅当前用户进程 CPU 能耗；逐进程估算见下方全部进程能耗";
+"Difference Power = Hardware Power − Software Power − listed non-CPU rails (GPU, ANE, DRAM, DCS where present in the hardware total). It contains only the CPU portion not attributed to the current user's processes (kernel/system daemons, other users' processes, sampling-window differences) plus, for CLPC, the package remainder above the listed rails. DRAM, DCS, GPU and ANE are listed separately and not counted again; in root mode the hardware total is CPU+GPU+ANE, so only root GPU/ANE are deducted and rootless DRAM/DCS are not part of it." = "差值功耗 = 硬件功耗 − 软件功耗 − 已单列的非 CPU 分项（硬件合计中存在的 GPU、ANE、DRAM、DCS）。它只含 CPU 中未归属到当前用户进程的部分（内核/系统守护进程、其他用户进程、采样窗差），以及 CLPC 下 Package 相对已列分项的封装其他差额。DRAM、DCS、GPU、ANE 已单列，不重复计入；root 模式硬件合计为 CPU+GPU+ANE，只扣 root 的 GPU/ANE，免 root 的 DRAM/DCS 不在合计内也不计入差值。";
+"Outside the package and other (Whole-Machine Load − Hardware Power): combined total of display, keyboard backlight, storage, peripherals, board and power-conversion losses etc. — not measured item by item and cannot be split." = "封装外及其他（整机负载 − 硬件功耗）：屏幕、键盘背光、存储、外设、主板与电源转换损耗等的合计，未逐项测量，无法拆分。";
+"Root mode: Hardware Power total is the powermetrics CPU + GPU + ANE sum and excludes the DRAM/DCS rows above (rootless telemetry, shown for reference only); powermetrics reports no DRAM/DCS watts or per-cluster E/P watts. All-Process Energy covers every root-visible process (system daemons, other users and GPU activity)." = "root 模式：硬件功耗合计为 powermetrics 的 CPU + GPU + ANE 之和，不含上方免 root 遥测的 DRAM/DCS 两行（仅供参考）；powermetrics 不提供 DRAM/DCS 瓦数与 E/P 分核瓦数。全部进程能耗覆盖 root 可见的全部进程（含系统守护进程、其他用户进程与 GPU 活动）。";
+"All-Process Energy · root estimate (experimental)" = "全部进程能耗 · root 估算（实验性）";
+"Energy Impact score (CPU/GPU time + wakeups, not watts); ≈W = score share × hardware CPU+GPU+ANE total, covering all root-visible processes. Software Power is kernel-measured current-user CPU energy — different basis, not additive or directly comparable; use this list only to see who draws power." = "Energy Impact 评分（CPU/GPU 时间+唤醒，非瓦数）；≈W = 评分占比 × 硬件 CPU+GPU+ANE 合计，覆盖 root 全部可见进程。软件功耗为内核实测当前用户 CPU 能耗，口径不同，不可相加或直接比较；列表仅看谁耗电。";

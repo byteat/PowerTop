@@ -42,7 +42,7 @@ struct TopAppsView: View {
     }
 
     private var differencePowerW: Double? {
-        PowerAttribution.differenceW(hardwareW: hardware?.totalW, software: software)
+        PowerAttribution.differenceW(hardware: hardware, software: software)
     }
 
     private var isSoftwareEstimated: Bool {
@@ -92,7 +92,13 @@ struct TopAppsView: View {
                 if let software {
                     VStack(alignment: .leading, spacing: 5) {
                         softwareChild(software)
-                        softwareTopList
+                        // Root off: the measured current-user Top 5 sits here.
+                        // Root on: the single per-process list is the root
+                        // All-Process Energy section below, so no second list
+                        // with a different basis is shown here.
+                        if !monitor.rootPrecisionEnabled {
+                            softwareTopList
+                        }
                     }
                 }
                 if let difference = differencePowerW {
@@ -101,7 +107,7 @@ struct TopAppsView: View {
                         accent: .difference,
                         label: String(localized: "Difference Power"),
                         value: String(format: "%.1f W", difference),
-                        note: String(localized: "Hardware − Software · part not attributed to the current user's processes")
+                        note: String(localized: "Hardware − Software − listed GPU/ANE/DRAM/DCS rails")
                     )
                 }
             }
@@ -231,6 +237,13 @@ struct TopAppsView: View {
                     railRow(String(localized: "DCS (rootless telemetry)"), dcs)
                 }
             }
+
+            // AppleCLPC only: Package counter − five listed rails, shown as a
+            // derived row so the package total adds up. Root mode and Energy
+            // Model never show it (no package counter / different basis).
+            if let residual = PowerAttribution.packageResidualW(hardware) {
+                railRow(String(localized: "Other package items (Package − rails, derived)"), residual)
+            }
         }
         .padding(.leading, 18)
     }
@@ -283,7 +296,9 @@ struct TopAppsView: View {
                 accent: .software,
                 label: String(localized: "Software Power"),
                 value: String(format: "%.1f W", watts),
-                note: String(localized: "Measured in kernel · current-user CPU energy only, no GPU")
+                note: monitor.rootPrecisionEnabled
+                    ? String(localized: "Measured in kernel · current-user CPU energy only; per-process estimates below in All-Process Energy")
+                    : String(localized: "Measured in kernel · current-user CPU energy only, no GPU")
             )
         }
         return childRow(
@@ -344,8 +359,8 @@ struct TopAppsView: View {
                 .fill(Color.primary.opacity(0.08))
                 .frame(height: 1)
             VStack(alignment: .leading, spacing: 3) {
-                footnote(String(localized: "Difference Power = Hardware Power − Software Power: kernel/system daemons, other users' processes, GPU/ANE/DRAM/DCS units not attributed per process, and sampling-window differences."))
-                footnote(String(localized: "Whole-Machine Load − Hardware Power = measurement-point difference: display, storage, peripherals and board/power-conversion losses outside the SoC package."))
+                footnote(String(localized: "Difference Power = Hardware Power − Software Power − listed non-CPU rails (GPU, ANE, DRAM, DCS where present in the hardware total). It contains only the CPU portion not attributed to the current user's processes (kernel/system daemons, other users' processes, sampling-window differences) plus, for CLPC, the package remainder above the listed rails. DRAM, DCS, GPU and ANE are listed separately and not counted again; in root mode the hardware total is CPU+GPU+ANE, so only root GPU/ANE are deducted and rootless DRAM/DCS are not part of it."))
+                footnote(String(localized: "Outside the package and other (Whole-Machine Load − Hardware Power): combined total of display, keyboard backlight, storage, peripherals, board and power-conversion losses etc. — not measured item by item and cannot be split."))
                 if isSoftwareEstimated {
                     footnote(String(localized: "Software Power is estimated from CPU share × whole-machine load because the kernel counters are unavailable; not official per-app watts."))
                 }
@@ -365,7 +380,7 @@ struct TopAppsView: View {
     }
 
     private var rootFootnote: String {
-        String(localized: "Root mode: Hardware Power total is the powermetrics CPU + GPU + ANE sum and excludes the DRAM/DCS rows above (rootless telemetry, shown for reference only); powermetrics reports no DRAM/DCS watts or per-cluster E/P watts. Energy Impact is a composite score, not watts; its watt column is an estimate by share of combined power covering every process root can see.")
+        String(localized: "Root mode: Hardware Power total is the powermetrics CPU + GPU + ANE sum and excludes the DRAM/DCS rows above (rootless telemetry, shown for reference only); powermetrics reports no DRAM/DCS watts or per-cluster E/P watts. All-Process Energy covers every root-visible process (system daemons, other users and GPU activity).")
     }
 
     // MARK: - Per-process energy (root, experimental)
@@ -373,9 +388,9 @@ struct TopAppsView: View {
     @ViewBuilder
     private var rootTasksSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            sectionHeader(icon: "lock.open.fill", color: .orange, title: String(localized: "Per-Process Energy · root measured (experimental)"))
+            sectionHeader(icon: "lock.open.fill", color: .orange, title: String(localized: "All-Process Energy · root estimate (experimental)"))
 
-            Text(String(localized: "Energy Impact score (CPU/GPU time + wakeups, not watts); ≈W = score share × hardware CPU+GPU+ANE total, all root-visible processes. Unlike Software Power (current-user CPU, no GPU), it includes system/GPU; ranking only, not additive with other rows."))
+            Text(String(localized: "Energy Impact score (CPU/GPU time + wakeups, not watts); ≈W = score share × hardware CPU+GPU+ANE total, covering all root-visible processes. Software Power is kernel-measured current-user CPU energy — different basis, not additive or directly comparable; use this list only to see who draws power."))
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)

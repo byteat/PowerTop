@@ -616,13 +616,51 @@ struct PowerData {
 
 /// Power attribution helpers shared by the popover, hover panel and detail view.
 enum PowerAttribution {
-    /// Difference Power = Hardware Power − Software Power (clamped at 0).
+    /// Difference Power = Hardware Power − Software Power − the listed non-CPU
+    /// rails that are part of the hardware total (GPU, ANE, DRAM, DCS when
+    /// present), clamped at 0.
+    ///
+    /// - Rootless CLPC (total = Package): subtracts software plus GPU, ANE,
+    ///   DRAM and DCS; what remains is the unattributed CPU share plus the
+    ///   package remainder above the listed rails.
+    /// - Rootless Energy Model (total = sum of rails): subtracts software plus
+    ///   the listed non-CPU rails; what remains is the unattributed CPU share.
+    /// - Root mode (total = CPU + GPU + ANE, no DRAM/DCS values in the reading):
+    ///   subtracts software plus the root GPU and ANE only; the rootless
+    ///   DRAM/DCS rows are not part of the root total and are not deducted.
+    ///
     /// Only measured figures count: nil when hardware telemetry is missing or
-    /// software power is absent / estimated, so no fake 0 W is ever shown.
-    static func differenceW(hardwareW: Double?, software: SoftwarePowerReading?) -> Double? {
-        guard let hardwareW, hardwareW.isFinite else { return nil }
+    /// software power is absent / estimated / not finite, so no fake 0 W is
+    /// ever shown.
+    static func differenceW(hardware: HardwarePowerReading?, software: SoftwarePowerReading?) -> Double? {
+        guard let hardware, let total = hardware.totalW, total.isFinite else { return nil }
         guard let software, software.source == .measured,
               let softwareW = software.watts, softwareW.isFinite else { return nil }
-        return max(0, hardwareW - softwareW)
+        var listedNonCPURails = 0.0
+        for rail in [hardware.gpuW, hardware.aneW, hardware.dramW, hardware.dcsW] {
+            if let rail, rail.isFinite { listedNonCPURails += rail }
+        }
+        let difference = total - softwareW - listedNonCPURails
+        guard difference.isFinite else { return nil }
+        return max(0, difference)
+    }
+
+    /// AppleCLPC only: the package counter minus the five listed rails
+    /// (CPU, GPU, ANE, DRAM, DCS). Shown as a derived "other package items"
+    /// row when all five rails are present and the remainder is positive
+    /// (> 0.05 W); nil otherwise, so no fake value is ever shown. Root mode
+    /// (powermetrics CPU+GPU+ANE) and Energy Model (no package counter) return
+    /// nil.
+    static func packageResidualW(_ hardware: HardwarePowerReading?) -> Double? {
+        guard let hardware, hardware.source == .clpc,
+              let package = hardware.packageW, package.isFinite else { return nil }
+        var sum = 0.0
+        for rail in [hardware.cpuW, hardware.gpuW, hardware.aneW, hardware.dramW, hardware.dcsW] {
+            guard let rail, rail.isFinite else { return nil }
+            sum += rail
+        }
+        let residual = package - sum
+        guard residual.isFinite, residual > 0.05 else { return nil }
+        return residual
     }
 }

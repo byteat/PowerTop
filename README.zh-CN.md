@@ -5,7 +5,7 @@
 一个简洁轻量的菜单栏应用，实时显示你的 MacBook 正在消耗多少功率。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.6-blue" />
+  <img src="https://img.shields.io/badge/version-1.5.7-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -31,8 +31,8 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 - **系统电池图标与百分比** — 菜单栏图标跟随系统分档电池样式，可显示电量百分比。
 - **低电量模式联动** — 跟随系统低电量模式，开启时界面变为琥珀色。
 - **容量与能量同行** — 设计、当前满充、剩余容量（mAh）与对应的设计、满电、当前总能量（Wh）并排显示。
-- **硬件功耗（实测）** — 免 root 通过 IOReport 读取 Apple Silicon 能耗计数器：SoC 封装合计与 CPU、GPU、ANE、DRAM、DCS 分项。在悬停面板中它是电池侧「整机负载」下的从属子项，并说明两者测量点不同导致的差异。
-- **软件功耗（可读即实测）** — 用内核每进程能耗计数器测量当前用户各进程的 CPU 能耗，在悬停面板中作为「整机负载」的从属子项展示，每进程列表直接跟在「软件功耗」行下方（不再单设分区）；系统与其他用户进程需 root 权限、未计入，GPU 能耗不按进程归属。计数器不可用时回退为「CPU 占比 × 整机负载」估算并明确标注为估算。
+- **硬件功耗（实测）** — 免 root 通过 IOReport 读取 Apple Silicon 能耗计数器：SoC 封装合计与 CPU、GPU、ANE、DRAM、DCS 分项。在悬停面板中它是电池侧「整机负载」下的从属子项；DRAM 与 DCS 始终标注免 root 遥测，AppleCLPC 下 Package 计数高于五项分项合计时还会显示派生的「其他封装项（Package − 分项合计，派生）」行。
+- **软件功耗（可读即实测）** — 用内核每进程能耗计数器测量当前用户各进程的 CPU 能耗，在悬停面板中作为「整机负载」的从属子项展示；root 关闭时每进程实测列表直接跟在「软件功耗」行下方（不再单设分区），root 开启时改由下方唯一的「全部进程能耗」估算列表展示，避免两套口径的数字并存。系统与其他用户进程需 root 权限、未计入，GPU 能耗不按进程归属。计数器不可用时回退为「CPU 占比 × 整机负载」估算并明确标注为估算。
 - **整机负载与四色子项构成** — Popover 只保留一行高亮的「整机负载」（电池侧遥测；中性配色与详细参数一致：标签 secondary、数值 primary 加粗圆体、中性图标与中性 quaternary 胶囊底、保留展开箭头、无备注）。其悬停面板回到克制的列表风格，没有任何大色块：整机负载在最上（蓝色图标、13pt semibold 标签、15pt bold 圆体数值）并配一句 10pt 短备注；**硬件功耗**（绿色，11pt secondary 的 CPU / GPU / ANE / DRAM / DCS 紧凑分项；DRAM 与 DCS 始终标注免 root 遥测）、**软件功耗**（靛蓝，内核每进程能耗计数实测的当前用户进程 CPU 能耗，不含 GPU，估算回退时标注）与**差值功耗**（紫色，硬件功耗 − 软件功耗）统一缩进 16pt 作为从属子项，各用 12pt 图标/标签、13pt semibold 圆体数值和一句短备注。每进程列表直接跟在「软件功耗」行下方，与硬件分项同为紧凑的 11pt secondary 风格（行距 2pt、左缘对齐子项标签文字、进程名单行截断、右侧百分比与靛蓝瓦数列右对齐）。悬停面板中颜色只用在图标、标签与数值上（随亮色、暗色与增强对比度自适应）。完整口径——差值包含哪些部分、整机负载 − 硬件功耗的测量点差、软件估算回退与 root 模式限制——收在底部 10pt tertiary 紧凑脚注区。软件为估算或任一侧不可用时隐藏差值功耗，绝不显示假 0 W。
 - **高精度能耗（实验性，需要 root，默认关闭）** — 设置面板中的可选开关会安装一个最小的 root LaunchDaemon，每秒运行一次 `powermetrics`，只写入 `/Library/Application Support/PowerTop`。它补充 root 实测的 CPU / GPU / ANE / 组合功耗、E/P 集群频率与活跃驻留，以及固定在悬停面板中的每进程能耗分区（Energy Impact 含 GPU 时间与唤醒的综合评分，不是瓦数；瓦数按占比估算）。关闭开关会卸载 daemon 及其文件并回退到免 root 读数；限制与具体文件见下文。
 - **液态玻璃** — macOS 26 及以上功能层控件使用系统液态玻璃，旧系统降级为半透明材质。
@@ -42,18 +42,18 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 
 ### 数据口径
 
-| 读数 | 来源 | 性质 |
-|------|------|------|
-| 整机负载（电池侧） | `AppleSmartBattery` → `PowerTelemetryData` | macOS 上报的电池侧遥测 |
-| 硬件功耗 / SoC 封装合计 + CPU、GPU、ANE、DRAM、DCS | IOReport 能耗计数器：macOS 27+ 用 AppleCLPC，其余用 Energy Model | 实测（累计能量增量 ÷ 实际间隔） |
-| 软件功耗 + 每进程列表 | `proc_pid_rusage` 每进程 CPU 能耗计数器 | 当前用户进程为实测；不可用时回退为「CPU 占比 × 整机负载」估算 |
-| 差值功耗 | 硬件功耗 − 软件功耗（仅两者均为实测时） | 派生值：硬件功耗中未归属到当前用户进程的部分 |
-| 高精度能耗（实验性，root） | root LaunchDaemon 每秒运行 `powermetrics -f plist`（`cpu_power`、`gpu_power`、`ane_power`、`tasks --show-process-energy`） | root 实测：CPU / GPU / ANE / 组合功耗与 E/P 集群频率/驻留；每任务 Energy Impact 是综合评分而非瓦数，瓦数列为按占比估算 |
+| 读数 | 来源 | 实测还是估算 | 关系与边界 |
+|------|------|--------------|------------|
+| 整机负载（电池侧） | `AppleSmartBattery` → `PowerTelemetryData` | macOS 电池侧整机遥测 | 顶层总量；不是下方各行相加 |
+| 硬件功耗 / SoC 封装合计 + CPU、GPU、ANE、DRAM、DCS | IOReport 能耗计数器：macOS 27+ 用 AppleCLPC，其余用 Energy Model；root 模式为 powermetrics CPU + GPU + ANE，DRAM/DCS 始终来自免 root 遥测 | 厂商遥测估算（累计能量增量 ÷ 实际间隔），不是物理功率计 | root 关闭：CLPC Package 含 DRAM/DCS；Package 比五项分项合计高 0.05 W 以上时追加派生行「其他封装项（Package − 分项合计）」。root 开启：仅 CPU + GPU + ANE，不含两行免 root DRAM/DCS |
+| 软件功耗（root 关闭时附实测每进程列表） | `proc_pid_rusage` 每进程 CPU 能耗计数器（`ri_energy_nj`） | 当前用户进程的 CPU 能耗实测，不含 GPU；不可用时回退估算并标注 | 当前用户 CPU 能耗子集；列表是该实测中最高的 5 个进程。root 开启时列表改由下方「全部进程能耗」估算替代 |
+| 差值功耗 | 硬件功耗 − 软件功耗 − 硬件合计中已单列的非 CPU 分项（存在的 GPU、ANE、DRAM、DCS；root 模式只扣 root 的 GPU/ANE） | 派生值 | 只含 CPU 中未归属到当前用户进程的部分（内核/系统守护进程、其他用户进程、采样窗差），以及 CLPC 下 Package 相对已列分项的封装其他差额。DRAM、DCS、GPU、ANE 不重复计入；软件为估算或硬件缺失时隐藏，绝不显示假 0 W |
+| 全部进程能耗（root 估算，实验性） | `powermetrics tasks` Energy Impact 评分占比 × 硬件 CPU+GPU+ANE 合计 | 估算（综合评分，不是瓦数） | 覆盖 root 可见全部进程（含系统守护进程、其他用户与 GPU 活动）；与软件功耗口径不同，不可相加或直接比较，仅用于看谁在耗电 |
 
 两处差值要分清：
 
-- **差值功耗 = 硬件功耗 − 软件功耗**（例如 2.0 W − 0.5 W = 1.5 W）：SoC 封装功耗中未归属到当前用户进程的部分——内核与系统守护进程、免 root 无权限读取的其他用户进程、每进程 CPU 能耗计数器不归属到任何进程的 GPU/ANE/DRAM/DCS 等硬件单元，以及少量采样时间窗差异。只有硬件与软件都为实测时才显示该行；软件为估算或任一侧不可用时隐藏，绝不显示假 0 W。
-- **整机负载 − 硬件功耗**（例如 4.0 W − 2.0 W = 2.0 W）：电池侧读数是整机耗电，硬件遥测只覆盖 SoC 封装，差额是封装之外的部分——屏幕、存储、外设，以及主板/电源转换损耗。它不是丢失的功耗。
+- **差值功耗 = 硬件功耗 − 软件功耗 − 已单列的非 CPU 分项**（例如 9.1 − 1.3 − 2.1 − 0.0 − 1.3 − 1.5 = 2.9 W）：只含 CPU 中未归属到当前用户进程的部分（内核/系统守护进程、其他用户进程、采样窗差），以及 CLPC 下 Package 相对已列分项的封装其他差额。DRAM、DCS、GPU、ANE 已单列，不重复计入；root 模式硬件合计为 CPU + GPU + ANE，只扣 root 的 GPU/ANE，免 root 的 DRAM/DCS 不在合计内也不计入差值。软件为估算或任一侧不可用时隐藏，绝不显示假 0 W。
+- **封装外及其他（整机负载 − 硬件功耗）**（例如 10.7 W − 9.1 W = 1.6 W）：屏幕、键盘背光、存储、外设、主板与电源转换损耗等的合计，未逐项测量，无法拆分。它不是丢失的功耗。
 
 macOS 27 上公开的 IOReport Energy Model 计数器在没有私有授权时会冻结，所以 PowerTop 改读不受限的 AppleCLPC 计数器。免 root 只能读当前用户进程的能耗，系统与其他用户进程直接排除、不做估算；软件瓦数只含 CPU 能耗。
 
@@ -63,8 +63,8 @@ macOS 27 上公开的 IOReport Energy Model 计数器在没有私有授权时会
 
 - **开启** — 打开开关后，macOS 只弹一次管理员授权。PowerTop 会在 `/Library/Application Support/PowerTop/` 安装一个最小的 root LaunchDaemon（`com.powertop.powermetrics-helper`）和一段 shell 循环并加载它。密码在系统自带的弹窗中输入，PowerTop 不会看到也不会保存。
 - **运行内容** — helper 每秒运行一次 `/usr/bin/powermetrics -n 1 -i 1000 --samplers cpu_power,gpu_power,ane_power,tasks --show-process-energy -f plist`，原子替换 `/Library/Application Support/PowerTop/powermetrics.plist`，不写其他文件。
-- **补充的数据** — root 实测的 CPU / GPU / ANE / 组合功耗替代悬停面板中的硬件功耗子项及其分项，并在悬停面板与设置中明确写「root 实测 · powermetrics（实验性）」；E/P 集群频率与活跃驻留；以及 `tasks` 采样器的每进程能耗分区，标题为「进程能耗 · root 实测（实验性）」（英文 Per-Process Energy · root measured (experimental)），评分列本地化为「评分 N」/ Score N，瓦数为 ≈W 估算。该分区在 root 模式开启期间固定在原位置：首个样本到达前显示「等待首个采样…」，之后用 sticky 缓存保留最后一次有效样本，慢采样、空 tasks、解析失败或文件短暂缺失都不会让它消失或让硬件行切回免 root；样本超过 5 秒会显示小字「数据可能已过期 · 等待更新」，缓存值继续显示。说明文字讲清能耗评分与硬件/软件/差值功耗的关系。
-- **本机限制（macOS 27.3）** — powermetrics 没有 `memory_power` 采样器，因此 DRAM 与 DCS 始终来自免 root 遥测，在硬件功耗分项中无论 root 开/关都标注为「DRAM（免 root 遥测）」「DCS（免 root 遥测）」（英文 DRAM / DCS (rootless telemetry)）；root 模式下这两行排在 root 分项与集群之后，不计入 root 硬件功耗合计（powermetrics 的 CPU + GPU + ANE 之和）。它不提供 E/P 分核瓦数（只有频率/驻留）；每进程估算覆盖 root 可见的全部进程，不只是当前用户；「软件功耗」子项与其进程列表仍保留内核计数器实测的当前用户 CPU 能耗。powermetrics 自身也说明其功耗值为估算。
+- **补充的数据** — root 实测的 CPU / GPU / ANE / 组合功耗替代悬停面板中的硬件功耗子项及其分项，并在悬停面板与设置中明确写「root 实测 · powermetrics（实验性）」；E/P 集群频率与活跃驻留；以及 `tasks` 采样器的唯一逐进程列表，标题为「全部进程能耗 · root 估算（实验性）」（英文 All-Process Energy · root estimate (experimental)），评分列本地化为「评分 N」/ Score N，瓦数为 ≈W 估算。root 开启时「软件功耗」行只保留实测合计与短备注「内核实测 · 仅当前用户进程 CPU 能耗；逐进程估算见下方全部进程能耗」，不再重复显示实测 Top 5，同一时刻只有一份逐进程列表。该列表固定在原位置：首个样本前显示「等待首个采样…」，之后用 sticky 缓存保留最后一次有效样本，慢采样、空 tasks、解析失败或文件缺失都不会让它消失；样本超过 5 秒显示小字「数据可能已过期 · 等待更新」，缓存值继续显示。说明文字讲清能耗评分（CPU/GPU 时间+唤醒，非瓦数）、≈W = 评分占比 × 硬件 CPU+GPU+ANE 合计覆盖全部 root 可见进程，以及它与软件功耗（内核实测当前用户 CPU 能耗）口径不同、不可相加或直接比较、仅用于看谁耗电。
+- **本机限制（macOS 27.3）** — powermetrics 没有 `memory_power` 采样器，因此 DRAM 与 DCS 始终来自免 root 遥测，在硬件功耗分项中无论 root 开/关都标注为「DRAM（免 root 遥测）」「DCS（免 root 遥测）」（英文 DRAM / DCS (rootless telemetry)）；root 模式下这两行排在 root 分项与集群之后，不计入 root 硬件功耗合计（powermetrics 的 CPU + GPU + ANE 之和）。AppleCLPC 的 Package 计数可能高于五项分项合计，PowerTop 把差额显示为派生行「其他封装项（Package − 分项合计，派生）」，让合计能对上（仅免 root CLPC；root 模式与 Energy Model 无此行）。它不提供 E/P 分核瓦数（只有频率/驻留）；「全部进程能耗」估算覆盖 root 可见的全部进程（含系统守护进程、其他用户进程与 GPU 活动），不只是当前用户；「软件功耗」子项与其实测列表仍为内核计数器实测的当前用户 CPU 能耗。powermetrics 自身也说明其功耗值为估算。
 - **关闭 / 回退** — 关闭开关会再次请求一次管理员授权，停止并移除 daemon、其 plist 与 `/Library/Application Support/PowerTop`，随后回到免 root 的 IOReport / `proc_pid_rusage` 读数。取消或授权失败会保持原状态与免 root 读数不变，并在设置面板显示提示。
 - **退出行为** — launchd 监视用户目录下的标记文件 `~/Library/Application Support/PowerTop/root-mode.active`；退出 PowerTop 会删除该标记，helper 立即停止。daemon 本身保留到下次启动，直到关闭开关才卸载。
 - **隐私** — 所有采样只保存在上述两个本地目录，不上传，不保存密码。
@@ -137,6 +137,16 @@ open build/PowerTop.app
 本地可用 `scripts/render-screenshots.sh` 复现：在 `/tmp` 临时目录编译专用渲染器，只使用虚构数据、不读取真实电池或进程信息，结束后自动清理临时文件。
 
 ## 更新内容
+
+### v1.5.7
+
+- **差值功耗不再重复计入已单列分项** — 新公式：差值功耗 = 硬件功耗 − 软件功耗 − 硬件合计中已单列的非 CPU 分项（GPU、ANE、DRAM、DCS）。示例：9.1 − 1.3 − 2.1 − 0.0 − 1.3 − 1.5 = **2.9 W**。root 模式硬件合计为 CPU + GPU + ANE，只扣 root 的 GPU/ANE，免 root DRAM/DCS 不在合计内也不计入。结果只剩 CPU 中未归属当前用户进程的部分（内核/系统守护进程、其他用户进程、采样窗差）以及 CLPC 下 Package 相对已列分项的封装其他差额。
+- **新增「其他封装项」派生行** — AppleCLPC 下 Package 计数高于五项分项合计且差额 >0.05 W 时，硬件功耗分项追加派生行「其他封装项（Package − 分项合计，派生）」（虚构截图：9.1 = 2.9 + 2.1 + 0.0 + 1.3 + 1.5 + 1.3 W）。分项不全、差额 ≤0.05 W、root 模式或 Energy Model 下不显示。
+- **整机负载 − 硬件功耗残差如实写** — 脚注改为「封装外及其他（整机负载 − 硬件功耗）：屏幕、键盘背光、存储、外设、主板与电源转换损耗等的合计，未逐项测量，无法拆分。」不再暗示屏幕或键盘背光有单独测量值。
+- **同一时刻只有一份逐进程列表** — root 开启时「软件功耗」行只保留实测合计与短备注「内核实测 · 仅当前用户进程 CPU 能耗；逐进程估算见下方全部进程能耗」，不再显示实测 Top 5；root 分区改名为「全部进程能耗 · root 估算（实验性）」（英文 All-Process Energy · root estimate (experimental)），说明压缩为 3 行：能耗评分（CPU/GPU 时间+唤醒，非瓦数）、≈W = 评分占比 × 硬件 CPU+GPU+ANE 合计覆盖全部 root 可见进程、与软件功耗口径不同不可相加或直接比较，仅看谁耗电。root 关闭时软件功耗行下仍显示实测 Top 5。
+- **验证** — 33 项 harness 全通过：新公式示例（2.9 W；root 模式 3.86 W）、缺失/估算/NaN 返回 nil、负数钳到 0、部分分项只扣存在项、其他封装项阈值与适用模式，以及 sticky 缓存回归。悬停面板 fitting 高度：免 root 610pt、占位 725pt、root 正常 868pt、root 过期 891pt（屏幕可见高度 949pt）。中英各 172 键，无缺失、无未引用。
+
+完整版本档案见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
 
 ### v1.5.6
 
