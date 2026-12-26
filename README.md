@@ -31,7 +31,7 @@
 
 ### 下载安装（推荐）
 
-前往 [Releases](https://github.com/byteat/PowerTop/releases) 下载最新版本的 `Mower.zip`：
+前往 [Releases](https://github.com/byteat/Mower/releases) 下载最新版本的 `Mower.zip`：
 
 1. 解压文件。
 2. 把 `Mower.app` 拖入「应用程序」文件夹。
@@ -40,8 +40,8 @@
 ### 从源码构建
 
 ```bash
-git clone https://github.com/byteat/PowerTop.git
-cd PowerTop
+git clone https://github.com/byteat/Mower.git
+cd Mower
 bash build.sh
 open build/Mower.app
 ```
@@ -71,7 +71,7 @@ open build/Mower.app
 |--------------------------|
 | <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="详细参数面板：功耗与电池健康"></a> |
 
-截图取自本机真实界面，序列号、设备信息与进程名已打码。更新说明与后续版本见 [Releases](https://github.com/byteat/PowerTop/releases)。
+截图取自本机真实界面，序列号、设备信息与进程名已打码。更新说明与后续版本见 [Releases](https://github.com/byteat/Mower/releases)。
 
 ## 许可证
 

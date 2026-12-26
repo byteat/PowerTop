@@ -31,7 +31,7 @@ Off by default. You can enable it in Settings after one administrator authorizat
 
 ### Download (Recommended)
 
-Download the latest `Mower.zip` from [Releases](https://github.com/byteat/PowerTop/releases):
+Download the latest `Mower.zip` from [Releases](https://github.com/byteat/Mower/releases):
 
 1. Unzip the file.
 2. Drag `Mower.app` into `/Applications`.
@@ -40,8 +40,8 @@ Download the latest `Mower.zip` from [Releases](https://github.com/byteat/PowerT
 ### Build from Source
 
 ```bash
-git clone https://github.com/byteat/PowerTop.git
-cd PowerTop
+git clone https://github.com/byteat/Mower.git
+cd Mower
 bash build.sh
 open build/Mower.app
 ```
@@ -71,7 +71,7 @@ open build/Mower.app
 |------------------------------------|
 | <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="Details hover panel: power and battery health"></a> |
 
-Screenshots are taken from a real Mac running Mower; battery serial number, chip identifier and process names are masked. For release notes and newer versions, see [Releases](https://github.com/byteat/PowerTop/releases).
+Screenshots are taken from a real Mac running Mower; battery serial number, chip identifier and process names are masked. For release notes and newer versions, see [Releases](https://github.com/byteat/Mower/releases).
 
 ## License
 
