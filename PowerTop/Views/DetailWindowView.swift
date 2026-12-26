@@ -276,9 +276,10 @@ struct DetailWindowView: View {
                     )
                 }
                 if let amp = data.batteryAmperageMA {
-                    let sign = amp > 0
+                    // Raw IOKit sign: <0 = discharge, >0 = charge.
+                    let sign = amp < 0
                         ? String(localized: "Discharging")
-                        : (amp < 0 ? String(localized: "Charging") : String(localized: "Idle"))
+                        : (amp > 0 ? String(localized: "Charging") : String(localized: "Idle"))
                     DetailRow(
                         label: String(localized: "Battery Current"),
                         value: String(format: "%d mA (%@)", abs(amp), sign)

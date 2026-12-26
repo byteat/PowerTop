@@ -35,17 +35,18 @@ private func makeFakeData(
         systemPowerW: systemPowerW,
         batteryPowerW: batteryPowerW,
         acInputW: acInputW,
-        acAdapterWattage: isOnAC ? 96 : 0,
+        acAdapterWattage: isOnAC ? 15 : 0,
         batteryPercent: batteryPercent,
         isOnAC: isOnAC,
         isCharging: isCharging,
         fullyCharged: false,
         wallPowerW: isOnAC ? acInputW * 1.06 : nil,
         adapterEfficiencyLossW: isOnAC ? acInputW * 0.06 : nil,
-        systemVoltageMV: isOnAC ? 20_100 : nil,
-        systemCurrentMA: isOnAC ? 3_120 : nil,
+        systemVoltageMV: isOnAC ? 4_034 : nil,
+        systemCurrentMA: isOnAC ? 2_920 : nil,
         batteryVoltageMV: 15_840,
-        batteryAmperageMA: Int(abs(batteryPowerW) * 1000.0 / 15.84),
+        // Raw IOKit Amperage sign: <0 = discharge, >0 = charge.
+        batteryAmperageMA: Int(-batteryPowerW * 1000.0 / 15.84),
         batteryTemperatureC: 31.4,
         cycleCount: 142,
         adapterDescription: nil,
@@ -289,7 +290,10 @@ struct ScreenshotRendererMain {
             isOnAC: false, isCharging: false, batteryPercent: 68
         )
         let onAC = makeFakeData(
-            systemPowerW: 10.7, batteryPowerW: -39.3, acInputW: 50.0,
+            // Fictional supplemental discharge: AC 11.9 W + battery 15.0 W = system 26.9 W.
+            // isCharging stays true (as on a real 15 W adapter) to prove it does not override
+            // the measured current direction.
+            systemPowerW: 26.9, batteryPowerW: 15.0, acInputW: 11.9,
             isOnAC: true, isCharging: true, batteryPercent: 76
         )
         let richMonitor = makeMonitor(data: onAC, hardware: fakeHardwareIdle)

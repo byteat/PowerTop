@@ -44,9 +44,9 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 
 | 读数 | 来源 | 实测还是估算 | 关系与边界 |
 |------|------|--------------|------------|
-| 整机负载（AC 下为 `SystemPowerIn`，电池下为 `SystemLoad`） | `AppleSmartBattery` → `PowerTelemetryData` | macOS 电池侧遥测 | AC 下为系统侧自身消耗（`SystemPowerIn`，由 `SystemVoltageIn × SystemCurrentIn` 佐证）；电池下为电池供给的系统负载。整机负载 = 硬件功耗 + 封装外及其他（封装外各项未逐项测量） |
-| AC 适配器输出（`acInputW` / `effectiveACOutputW`） | `PowerTelemetryData.SystemLoad`（mW） | 充电器直流总输出 | AC 下 `SystemLoad = SystemPowerIn + |BatteryPower|`，即 AC 输出 = 系统 + 电池充电：本机实测 41.653 = 11.934 + 29.719 W；虚构示例 27.0 = 12.0 + 15.0 W。拔电时为 0 |
-| 电池充电（`batteryChargeRateW`） | `PowerTelemetryData.BatteryPower`（mW，负值 = 充电） | 电池充电功率实测 | 取 `|BatteryPower|`，优先于 `Amperage × Voltage`（两路采样不同），因为它是 `SystemLoad` 恒等式的精确组成项；正值表示放电（电池供电或 AC 补充） |
+| 整机负载（`SystemLoad`） | `AppleSmartBattery` → `PowerTelemetryData.SystemLoad`（mW） | macOS 整机总负载 | 当前整机消耗；电池补充放电时 `SystemLoad = SystemPowerIn + |BatteryPower|`。整机负载 = 硬件功耗 + 封装外及其他（封装外各项未逐项测量） |
+| AC 适配器输入（`acInputW` / `effectiveACOutputW`） | `PowerTelemetryData.SystemPowerIn`（mW） | AC 适配器送入系统的功率 | 由 `SystemVoltageIn × SystemCurrentIn ≈ 11.8 W` 佐证，且不超过 15 W 适配器规格（`AdapterDetails.Watts`），不随 CPU 负载变化；拔电时为 0 |
+| 电池流向（`batteryPowerW` / `batterySupplementalW` / `batteryChargeRateW`） | `PowerTelemetryData.BatteryPower`（mW）与 `Amperage`（mA） | 电池功率实测 | **IOKit 符号约定：`< 0` = 电池放电，`> 0` = 电池充电**（应用内转为正=放电）。`IsCharging` / `pmset charging` 只表示充电器已连接，补充放电时仍为 1，不能覆盖电流方向；`BatteryPower` 优先于 `Amperage × Voltage`，因为它是 `SystemLoad` 恒等式的精确组成项 |
 | 硬件功耗 / SoC 封装合计 + CPU、GPU、ANE、DRAM、DCS | IOReport 能耗计数器：macOS 27+ 用 AppleCLPC，其余用 Energy Model；root 模式为 root 实测 CPU + GPU + ANE（powermetrics）加免 root 遥测 DRAM / DCS 与免 root 派生的其他封装项 | 厂商遥测估算（累计能量增量 ÷ 实际间隔），不是物理功率计；root 模式为混源汇总 | root 关闭：CLPC Package 含 DRAM/DCS；Package 比五项分项合计高 0.05 W 以上时追加派生行「其他封装项（Package − 分项合计）」。root 开启：合计 = root CPU + GPU + ANE + 免 root DRAM + DCS + 免 root 派生的其他封装项（CLPC Package − 五项分项合计，正差额才计），示例 2.2 + 2.3 + 0.0 + 1.6 + 1.7 + 1.3 ≈ 9.1 W；两源采样窗略有差异；缺失项只按可用项相加；powermetrics 本身不报 DRAM/DCS 瓦数 |
 | 封装外及其他（始终可见） | 整机负载 − 硬件功耗（`max(0, 整机 − 硬件合计)`；root 开启时硬件合计为含 DRAM/DCS 的混源合计） | 派生值（封装外各项未逐项测量） | 屏幕、键盘背光、存储、外设、Wi-Fi、主板与电源转换损耗等的合计，无法拆分；root 25.3 − 9.1 = 16.2 W，root 关闭 10.7 − 9.1 = 1.6 W。任一侧缺失或非有限时隐藏该行，负数钳到 0，绝不显示假值。整机负载 = 硬件功耗 + 封装外及其他 |
 | 软件功耗（root 关闭） | `proc_pid_rusage` 每进程 CPU 能耗计数器（`ri_energy_nj`） | 当前用户进程的 CPU 能耗实测，不含 GPU；不可用时回退估算并标注 | 当前用户 CPU 能耗子集；行下列表是该实测中最高的 5 个进程（CPU 瓦数）。root 开启时不再作为软件功耗显示值，改为在软件功耗行下以可见参考行「其中，内核计数实测用户 CPU 能耗」（如 2.3 W）显示，标题说明指向该行 |
@@ -124,7 +124,7 @@ open build/PowerTop.app
 
 | **主界面 — 电池放电** | **主界面 — AC 充电** |
 |----------------------|---------------------|
-| <a href="screenshot/popover-main-battery.png" target="_blank"><img src="screenshot/popover-main-battery.png" width="260" alt="主弹出界面（电池放电，虚构数据）"></a> | <a href="screenshot/popover-main-ac-charging.png" target="_blank"><img src="screenshot/popover-main-ac-charging.png" width="260" alt="主弹出界面（AC 充电，虚构数据）：AC 50.0 W = 系统 10.7 W + 电池充电 39.3 W"></a> |
+| <a href="screenshot/popover-main-battery.png" target="_blank"><img src="screenshot/popover-main-battery.png" width="260" alt="主弹出界面（电池放电，虚构数据）"></a> | <a href="screenshot/popover-main-ac-charging.png" target="_blank"><img src="screenshot/popover-main-ac-charging.png" width="260" alt="主弹出界面（AC + 电池补充，虚构数据）：AC 11.9 W + 电池放电 15.0 W = 系统 26.9 W"></a> |
 
 ### 各悬停侧框
 
@@ -144,12 +144,12 @@ open build/PowerTop.app
 
 ### v1.0.0
 
-- **修复 AC 充电流向与能量守恒** — 纠正 `AppleSmartBattery.PowerTelemetryData` 字段映射：`SystemLoad` 是 **AC 适配器总输出**、`SystemPowerIn` 是 **系统侧自身消耗**（由 `SystemVoltageIn × SystemCurrentIn` 佐证）、`|BatteryPower|` 是 **电池充电功率**。恒等式 `SystemLoad = SystemPowerIn + |BatteryPower|` 精确成立：本机实测 `41.653 = 11.934 + 29.719 W`，用户截图 `27 = 12 + 15 W` 同构。主界面头部、流向图、菜单栏、AC 适配器输出行、充电器负载率与「详细参数 → 当前功耗」统一显示 `AC 27.0 W → 系统 12.0 W + 电池充电 15.0 W`（虚构示例），不再出现原先颠倒的 `AC 12 W → 系统 27 W + 充电 15 W`；`SystemVoltageIn` / `SystemCurrentIn` 改标「系统输入电压 / 系统输入电流」（乘积等于 `SystemPowerIn`，不是充电器输出）。
-- **各状态均满足守恒** — 电池放电：系统 = 电池放电；AC 供电不充电：AC = 系统；AC + 电池补充：AC + 电池补充 = 系统；插电过渡：收敛前抑制瞬时 AC 与充电显示。插拔状态机里的收敛判断同步改用纠正后的 `acInputW = SystemLoad` / `systemPowerW = SystemPowerIn`。
+- **修复 AC / 电池流向与能量守恒** — 纠正 `AppleSmartBattery.PowerTelemetryData` 字段映射：`SystemPowerIn` = **AC 适配器输入**（约 11.8 W，受 15 W 适配器规格约束，并由 `SystemVoltageIn × SystemCurrentIn` 佐证）、`SystemLoad` = **整机总负载**、`Amperage < 0` / `BatteryPower < 0` = **电池放电**（旧注释把符号写反；6 核满载 45 秒容量 76% → 74%、`Amperage = −1498 mA`、`BatteryPower = −17.58 W` 证实）。`IsCharging` / `pmset charging` 在补充放电时仍为 1，不再覆盖电流方向判断。用户截图的 11.9 / 32.5 / 44.2 W 正确关系是 **AC 输入 11.9 + 电池放电 32.5 = 系统总负载 44.2 W**，而非「电池充电」。主界面头部、流向图、菜单栏、AC 适配器输出行、充电器负载率与「详细参数 → 当前功耗」统一按此口径；`SystemVoltageIn` / `SystemCurrentIn` 改标「系统输入电压 / 系统输入电流」。
+- **各状态均守恒** — 电池放电：系统 = 电池放电；AC 供电不补充：AC = 系统；AC + 电池补充：AC 输入 + 电池放电 = 系统总负载；适配器功率足够时充电：AC 输入 = 系统 + 电池充电；插电过渡收敛前抑制瞬时 AC 与充电显示。状态机收敛判断同步改用纠正后的 `acInputW = SystemPowerIn` / `systemPowerW = SystemLoad`。
 - **整机负载三级父子排版** — 悬停面板三级缩进：整机负载（蓝）→ 硬件功耗（绿，含分项）与封装外及其他（青，最后收尾）为二级；软件功耗（靛蓝，含进程列表）与差值功耗（紫）在硬件功耗子树内为三级。两条账：整机负载 = 硬件功耗 + 封装外及其他；硬件功耗 = 软件功耗 + 差值功耗（root 开启 9.1 = 4.5 + 4.6；root 关闭 9.1 = 1.3 + 7.8）。差值取整个余量，不再二次扣除已单列分项，组成分项仍在上方硬件分项里逐项可见。
 - **root 模式可见内核实测参考行** — root 开启时，「软件功耗」短备注与 root 进程列表之间显示「其中，内核计数实测用户 CPU 能耗」，与进程行同排版；估算回退显示「估算」、无读数显示「—」，绝不显示假 0 W；root 关闭不重复显示。
 - **说明浮窗严格不越界、不遮挡** — 五个标题旁感叹号的自绘悬浮说明完整落在屏幕可见区内，与悬停面板和主 Popover 交集恒为 0；空间不足时先逐档收窄再换方向，极端情况全文可滚动，绝不压进面板。
-- **验证** — AC 遥测映射 harness 25 项全 PASS（本机实测样本 `11934 / 41653 / −29719`、用户截图同构样本 `12000 / 27000 / −15000`、AC 供电不充电、AC + 电池补充、电池放电、插电过渡、19 组合成样本扫描，`|AC − (系统 + 充电)| < 0.15 W`）；此前层级、参考行与浮窗 harness 套件均通过。6 张 README 截图按虚构数据重渲染并推送至仓库：AC 充电态 `50.0 = 10.7 + 39.3 W`，用户同构样本在亮/暗色下渲染 `27.0 = 12.0 + 15.0 W`。构建与 smoke-launch 通过，安装 1.0.0(1)。
+- **验证** — 纠正后的 AC 遥测映射 harness 全 PASS（本机实测样本 `11.793 / 29.373 / −17.580` 与 `11.934 / 41.653 / −29.719`、用户样本 `11.9 / 44.2 / −32.5`、AC 供电不补充、真正充电、电池放电、插电过渡、合成样本扫描；方向取自 `Amperage` / `BatteryPower` 符号，忽略 `IsCharging`）；此前层级、参考行与 3600 例浮窗 harness 套件均通过。6 张 README 截图按虚构数据重渲染并推送仓库：AC + 电池补充 `11.9 + 15.0 = 26.9 W`。构建与 smoke-launch 通过，安装 1.0.0(1)。
 
 ## 许可证
 

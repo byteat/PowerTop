@@ -447,16 +447,17 @@ final class PowerMonitor {
     private func hasResolvedACStateDuringConnecting(_ raw: PowerData) -> Bool {
         guard raw.isOnAC else { return false }
 
-        if raw.isCharging && raw.batteryPowerW < -0.3 { return true }
-        if let amp = raw.batteryAmperageMA, amp < -50 { return true }
+        // raw.batteryPowerW uses the app sign: >0 discharge (battery supplement), <0 charge.
+        // Raw IOKit Amperage < 0 is discharge, so any significant pack current proves AC settled.
+        if abs(raw.batteryPowerW) > 0.3 { return true }
+        if let amp = raw.batteryAmperageMA, abs(amp) > 50 { return true }
         if let cc = raw.chargingCurrentMA, cc > 0, raw.batteryPowerW < -0.3 { return true }
 
-        // acInputW is SystemLoad (charger total output); systemPowerW is SystemPowerIn
-        // (system consumption). On AC, SystemLoad ≥ SystemPowerIn once telemetry settles.
+        // acInputW = SystemPowerIn (AC adapter input), systemPowerW = SystemLoad (total load).
+        // No battery flow when AC input ≈ total load. IsCharging is not used: it stays 1
+        // during supplemental discharge and cannot prove direction.
         guard raw.acInputW > 0.3, raw.systemPowerW > 0 else { return false }
-        if raw.batteryPowerW < -0.3 { return true }
-        if raw.acInputW >= raw.systemPowerW - 0.5 { return true }
-        return false
+        return abs(raw.acInputW - raw.systemPowerW) <= 0.5
     }
 
     private func displayConnectionPhase() -> PowerConnectionPhase {
@@ -621,10 +622,11 @@ final class PowerMonitor {
             let loadCount = extractInt(from: telem, key: "SystemLoadAccumulatorCount") ?? 0
             avgSysPowerW = loadCount > 0 ? Double(accumLoad) / Double(loadCount) / 1000.0 : nil
 
-            // Field semantics (verified against live IOKit telemetry):
-            //   SystemLoad    = charger total output on AC (SystemPowerIn + |BatteryPower|)
-            //   SystemPowerIn = system's own consumption (SystemVoltageIn × SystemCurrentIn)
-            //   BatteryPower  = positive discharge, negative charge
+            // Field semantics (verified against live IOKit telemetry on a 15 W adapter):
+            //   SystemLoad    = total system load (SystemPowerIn + |BatteryPower| when discharging)
+            //   SystemPowerIn = AC adapter input (≤ 15 W, SystemVoltageIn × SystemCurrentIn)
+            //   BatteryPower  = raw IOKit mW: <0 discharge, >0 charge
+            //   Amperage      = raw IOKit mA: <0 discharge, >0 charge
             let (systemPowerW, batteryPowerW, acInputW) = PowerAttribution.resolveTelemetry(
                 isOnAC: isOnAC,
                 systemLoadMW: systemLoad,
@@ -648,10 +650,11 @@ final class PowerMonitor {
         }
 
         // Fallback: calculate from signed Amperage × Voltage
-        // IOKit sign convention: Amperage > 0 = discharge, < 0 = charge.
+        // IOKit sign convention (verified by capacity drop under 6-core load):
+        // Amperage < 0 = battery discharge, > 0 = charge.
         let amperagePowerW: Double? = {
             guard let a = amperage, let v = voltage, a != 0, v > 0 else { return nil }
-            return Double(a) * Double(v) / 1_000_000.0
+            return -Double(a) * Double(v) / 1_000_000.0
         }()
         var systemPowerW: Double = 0
         var batteryPowerW: Double = 0
