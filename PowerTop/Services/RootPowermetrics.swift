@@ -39,6 +39,12 @@ struct RootPowermetricsReading: Equatable {
     let hardware: HardwarePowerReading?
     let clusters: [RootClusterInfo]
     let tasks: [RootTaskSample]
+    /// Total watts apportioned across the positive Energy Impact tasks:
+    /// the hardware CPU + GPU + ANE combined power (or hardware total when
+    /// combined is missing). nil when there is no positive task score or no
+    /// usable hardware total — never a fake 0 W. In root mode this is the
+    /// Software Power total shown in the hover panel.
+    let estimatedTotalW: Double?
     /// File modification time of the sample.
     let sampledAt: Date
     let elapsedNs: UInt64?
@@ -116,12 +122,13 @@ enum RootPowermetricsParser {
         }
 
         let elapsed = number(root["elapsed_ns"]).map { UInt64(max(0, $0)) }
-        let tasks = parseTasks(root: root, combinedW: combinedW ?? hardware?.totalW)
+        let (tasks, estimatedTotalW) = parseTasks(root: root, combinedW: combinedW ?? hardware?.totalW)
         guard hardware != nil || !tasks.isEmpty else { return nil }
         return RootPowermetricsReading(
             hardware: hardware,
             clusters: clusters,
             tasks: tasks,
+            estimatedTotalW: estimatedTotalW,
             sampledAt: sampledAt,
             elapsedNs: elapsed
         )
@@ -129,7 +136,7 @@ enum RootPowermetricsParser {
 
     // MARK: Tasks
 
-    private static func parseTasks(root: [String: Any], combinedW: Double?) -> [RootTaskSample] {
+    private static func parseTasks(root: [String: Any], combinedW: Double?) -> ([RootTaskSample], Double?) {
         var raw: [[String: Any]] = []
         if let tasks = root["tasks"] as? [[String: Any]] { raw += tasks }
         if let all = root["all_tasks"] as? [[String: Any]] { raw += all }
@@ -138,7 +145,7 @@ enum RootPowermetricsParser {
                 if let tasks = coalition["tasks"] as? [[String: Any]] { raw += tasks }
             }
         }
-        guard !raw.isEmpty else { return [] }
+        guard !raw.isEmpty else { return ([], nil) }
 
         struct Accumulator {
             var pid: Int32
@@ -173,6 +180,10 @@ enum RootPowermetricsParser {
         let positive = byPID.values.filter { $0.energy > 0 }
         let totalEnergy = positive.reduce(0.0) { $0 + $1.energy }
         let totalW = combinedW.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        // Sum of every positive task's estimated watts equals totalW (each
+        // task's share sums to 1). No positive score or no usable hardware
+        // total -> nil, so the UI shows no fake value.
+        let estimatedTotalW: Double? = (totalEnergy > 0 && totalW != nil) ? totalW : nil
 
         let rows = byPID.values.map { item -> RootTaskSample in
             var estimate: Double?
@@ -191,7 +202,7 @@ enum RootPowermetricsParser {
         }
         .filter { $0.energyImpact > 0 || ($0.cpuMsPerS ?? 0) >= 1 }
         .sorted { $0.energyImpact > $1.energyImpact }
-        return Array(rows.prefix(12))
+        return (Array(rows.prefix(12)), estimatedTotalW)
     }
 
     // MARK: Numbers

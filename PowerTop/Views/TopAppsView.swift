@@ -8,7 +8,7 @@ import SwiftUI
 /// one level as its subordinate items, each with one short 10 pt note. The
 /// hardware rails follow as a compact secondary list. Full definitions and
 /// limits are not shown inline: each title carries a small exclamation-mark
-/// badge whose native tooltip (.help) reveals the complete explanation on hover.
+/// badge whose custom hover tooltip reveals the complete explanation.
 ///
 /// Hardware: IOReport energy counters (AppleCLPC on macOS 27+, Energy Model
 /// otherwise) — measured watts per rail. With the experimental root mode on,
@@ -17,14 +17,16 @@ import SwiftUI
 /// so DRAM/DCS are always listed from rootless telemetry and labelled as such
 /// (in root mode the powermetrics total excludes them; the title tooltip says so).
 ///
-/// Software: kernel per-process energy counters (`ri_energy_nj`), measured for
-/// the current user's processes only; system and other users' processes need
-/// root and are excluded. When those counters are unavailable the list falls
-/// back to the estimate (CPU share × whole-machine load) and labels it so.
-/// Measured software watts cover CPU energy only (no GPU attribution). The root
-/// mode adds a separate `powermetrics tasks` Energy Impact list; Energy Impact
-/// is a composite score (CPU, GPU time, wakeups) — not watts — and its watt
-/// column is an estimate by share of SoC combined power.
+/// Software: with root mode off, kernel per-process energy counters
+/// (`ri_energy_nj`), measured for the current user's processes only; system and
+/// other users' processes need root and are excluded. When those counters are
+/// unavailable the list falls back to the estimate (CPU share × whole-machine
+/// load) and labels it so. With root mode on, Software Power is the apportioned
+/// estimate total over all root-visible processes: `powermetrics tasks` Energy
+/// Impact is a composite score (CPU, GPU time, wakeups) — not watts — and each
+/// process's ≈W is its share of the SoC combined (CPU + GPU + ANE) power. The
+/// root per-process list sits directly under the Software Power row, like the
+/// hardware rails under Hardware Power; there is no separate root section.
 struct TopAppsView: View {
     let monitor: PowerMonitor
     @ObservedObject private var sampler: ProcessPowerSampler
@@ -38,8 +40,11 @@ struct TopAppsView: View {
         monitor.effectiveHardwarePower
     }
 
+    /// Root off: kernel-measured current-user CPU energy (or its estimate).
+    /// Root on: the all-process root estimate total (nil watts until a valid
+    /// sample arrives — never a fake 0 W).
     private var software: SoftwarePowerReading? {
-        sampler.softwarePower
+        monitor.effectiveSoftwarePower
     }
 
     private var differencePowerW: Double? {
@@ -54,12 +59,6 @@ struct TopAppsView: View {
     private var panelContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             loadSection
-            // While root mode is on this section is always present at a fixed
-            // position: placeholder before the first sample, sticky cached rows
-            // afterwards (with a small stale hint if the helper is slow).
-            if monitor.rootPrecisionEnabled {
-                rootTasksSection
-            }
             Spacer(minLength: 0)
         }
         .padding(14)
@@ -89,11 +88,13 @@ struct TopAppsView: View {
                 if let software {
                     VStack(alignment: .leading, spacing: 5) {
                         softwareChild(software)
-                        // Root off: the measured current-user Top 5 sits here.
-                        // Root on: the single per-process list is the root
-                        // All-Process Energy section below, so no second list
-                        // with a different basis is shown here.
-                        if !monitor.rootPrecisionEnabled {
+                        // Root off: the measured current-user Top 5 (CPU watts).
+                        // Root on: the root Energy Impact Top 5 (score + ≈W
+                        // estimate) is the single per-process list and lives
+                        // right here under Software Power.
+                        if monitor.rootPrecisionEnabled {
+                            rootSoftwareList
+                        } else {
                             softwareTopList
                         }
                     }
@@ -104,7 +105,9 @@ struct TopAppsView: View {
                         accent: .difference,
                         label: String(localized: "Difference Power"),
                         value: String(format: "%.1f W", difference),
-                        note: String(localized: "Hardware − Software − listed GPU/ANE/DRAM/DCS rails"),
+                        note: monitor.rootPrecisionEnabled
+                            ? String(localized: "Hardware − Software (all-process root estimate)")
+                            : String(localized: "Hardware − Software − listed GPU/ANE/DRAM/DCS rails"),
                         help: differenceHelp
                     )
                 }
@@ -227,7 +230,7 @@ struct TopAppsView: View {
             // DRAM / DCS always come from rootless telemetry (IOReport AppleCLPC
             // or Energy Model) and are labelled as such in both modes. In root
             // mode the powermetrics Hardware Power total is CPU + GPU + ANE and
-            // excludes these two rows (the footnote says so).
+            // excludes these two rows (the tooltip says so).
             let rootless: HardwarePowerReading? = hardware.source == .powermetricsRoot ? monitor.hardwarePower : hardware
             if let rootless, rootless.source != .powermetricsRoot {
                 if let dram = rootless.dramW {
@@ -289,20 +292,38 @@ struct TopAppsView: View {
         return parts.isEmpty ? "—" : parts.joined(separator: " · ")
     }
 
+    @ViewBuilder
     private func softwareChild(_ reading: SoftwarePowerReading) -> some View {
-        if reading.source == .measured, let watts = reading.watts {
-            return childRow(
+        switch reading.source {
+        case .rootEstimate:
+            childRow(
                 icon: "square.stack.3d.up.fill",
                 accent: .software,
                 label: String(localized: "Software Power"),
-                value: String(format: "%.1f W", watts),
-                note: monitor.rootPrecisionEnabled
-                    ? String(localized: "Measured in kernel · current-user CPU energy only; per-process estimates below in All-Process Energy")
-                    : String(localized: "Measured in kernel · current-user CPU energy only, no GPU"),
+                value: reading.watts.map { String(format: "%.1f W", $0) } ?? "—",
+                note: String(localized: "root estimate · apportioned by Energy Impact share"),
                 help: softwareHelp
             )
+        case .measured:
+            if let watts = reading.watts {
+                childRow(
+                    icon: "square.stack.3d.up.fill",
+                    accent: .software,
+                    label: String(localized: "Software Power"),
+                    value: String(format: "%.1f W", watts),
+                    note: String(localized: "Measured in kernel · current-user CPU energy only, no GPU"),
+                    help: softwareHelp
+                )
+            } else {
+                estimatedSoftwareRow
+            }
+        case .estimated:
+            estimatedSoftwareRow
         }
-        return childRow(
+    }
+
+    private var estimatedSoftwareRow: some View {
+        childRow(
             icon: "square.stack.3d.up.fill",
             accent: .software,
             label: String(localized: "Software Power"),
@@ -312,11 +333,11 @@ struct TopAppsView: View {
         )
     }
 
-    /// Per-process list shown directly under the Software Power child row, in
-    /// the same compact secondary style as the hardware rails: 11 pt secondary
-    /// text, 2 pt row padding, left edge aligned with the child label text,
-    /// single-line truncated names, right-aligned percent and indigo watt
-    /// columns. No separate section header or paragraph.
+    /// Per-process list shown directly under the Software Power child row when
+    /// root mode is off, in the same compact secondary style as the hardware
+    /// rails: 11 pt secondary text, 2 pt row padding, left edge aligned with
+    /// the child label text, single-line truncated names, right-aligned percent
+    /// and indigo watt columns. No separate section header or paragraph.
     @ViewBuilder
     private var softwareTopList: some View {
         if sampler.topApps.isEmpty {
@@ -353,72 +374,59 @@ struct TopAppsView: View {
         }
     }
 
-    // MARK: - Full explanations (tooltips on the title badges)
-
-    private var wholeMachineLoadHelp: String {
-        String(localized: "Battery-side telemetry of the whole machine. Outside the package and other (Whole-Machine Load − Hardware Power) = combined total of display, keyboard backlight, storage, peripherals, board and power-conversion losses etc. — not measured item by item and cannot be split.")
-    }
-
-    private var hardwareHelp: String {
-        String(localized: "Telemetry source: AppleCLPC IOReport energy counters on this Mac; Energy Model on older macOS; root mode uses powermetrics CPU + GPU + ANE. DRAM/DCS always come from rootless telemetry and are not part of the root hardware total when root mode is on. CLPC Other package items = derived remainder of Package − listed rails. Root hardware total = CPU + GPU + ANE; no DRAM/DCS or per-cluster E/P watts.")
-    }
-
-    private var softwareHelp: String {
-        String(localized: "Kernel-measured CPU energy total of the current user's processes (sum of each process's ri_energy_nj delta), no GPU; system and other users' processes are unreadable and excluded. When the counters are unavailable it falls back to CPU share × whole-machine load and is labelled Estimated. With root mode on, per-process estimates are in All-Process Energy below.")
-    }
-
-    private var differenceHelp: String {
-        String(localized: "Difference = Hardware Power − Software Power − the listed GPU / ANE / DRAM / DCS rails present in the hardware total. Only the CPU portion not attributed to the current user's processes (kernel/system daemons, other users' processes, sampling-window differences) plus, for CLPC, the unlisted remainder of Package above the listed rails. DRAM/DCS/GPU/ANE are listed separately and not counted again. In root mode the hardware total is CPU + GPU + ANE, so only root GPU/ANE are deducted; rootless DRAM/DCS are not part of it and not deducted.")
-    }
-
-    private var rootEnergyHelp: String {
-        String(localized: "Based on the powermetrics tasks Energy Impact composite score (CPU time, GPU time and wakeups weighted) — a score, not watts. ≈W is an estimate by each process's score share × hardware CPU + GPU + ANE total, covering all root-visible processes (system daemons, other users' processes, GPU activity). Software Power is the kernel-measured CPU energy total of the current user's processes; different basis, not additive or directly comparable — the list is only for seeing who draws power.")
-    }
-
-    // MARK: - Per-process energy (root, experimental)
-
+    /// Root mode on: the single per-process list, directly under Software
+    /// Power. Same compact secondary style as the measured list above: 11 pt
+    /// secondary single-line truncated names and score column, 11 pt medium
+    /// rounded indigo ≈W column right-aligned, 2 pt rows, left edge aligned
+    /// with the child label text. Sticky: placeholder until the first sample,
+    /// cached rows afterwards with a small stale hint when the helper is slow.
     @ViewBuilder
-    private var rootTasksSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionHeader(icon: "lock.open.fill", color: .orange, title: String(localized: "All-Process Energy · root estimate (experimental)"), help: rootEnergyHelp)
-
-            if let root = monitor.rootReading {
+    private var rootSoftwareList: some View {
+        if let root = monitor.rootReading {
+            VStack(alignment: .leading, spacing: 0) {
                 if monitor.isRootReadingStale {
                     Text(String(localized: "Data may be stale · waiting for an update"))
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
-                        .padding(.leading, PowerLayout.sectionTextIndent)
                         .padding(.vertical, 2)
                 }
-                ForEach(root.tasks.prefix(5)) { task in
-                    HStack(spacing: 8) {
-                        Text(task.name)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        Spacer(minLength: 6)
-                        Text(String(format: String(localized: "Score %.0f"), task.energyImpact))
-                            .font(.system(size: 11))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 56, alignment: .trailing)
-                        Text(task.estimatedWatts.map { String(format: "≈%.1f W", $0) } ?? "—")
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(.orange)
-                            .frame(width: 58, alignment: .trailing)
+                if root.estimatedTotalW == nil {
+                    Text(String(localized: "No usable sample yet · waiting for an update"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 2)
+                } else {
+                    ForEach(root.tasks.prefix(5)) { task in
+                        HStack(spacing: 8) {
+                            Text(task.name)
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            Spacer(minLength: 6)
+                            Text(String(format: String(localized: "Score %.0f"), task.energyImpact))
+                                .font(.system(size: 11))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 56, alignment: .trailing)
+                            Text(task.estimatedWatts.map { String(format: "≈%.1f W", $0) } ?? "—")
+                                .font(.system(size: 11, weight: .medium, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(PowerAccent.software.tint)
+                                .frame(width: 56, alignment: .trailing)
+                        }
+                        .padding(.vertical, 2)
+                        .help(taskHelp(task))
                     }
-                    .padding(.vertical, 3)
-                    .padding(.leading, PowerLayout.sectionTextIndent)
-                    .help(taskHelp(task))
                 }
-            } else {
-                Text(String(localized: "Waiting for the first sample…"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, PowerLayout.sectionTextIndent)
-                    .padding(.vertical, 4)
             }
+            .padding(.leading, 18)
+        } else {
+            Text(String(localized: "Waiting for the first sample…"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .padding(.leading, 18)
+                .padding(.vertical, 2)
         }
     }
 
@@ -429,39 +437,47 @@ struct TopAppsView: View {
         return parts.joined(separator: " · ")
     }
 
-    // MARK: - Building blocks
+    // MARK: - Full explanations (custom hover tooltips on the title badges)
 
-    private func sectionHeader(icon: String, color: Color, title: String, help: String? = nil) -> some View {
-        HStack(alignment: .top, spacing: PowerLayout.sectionIconSpacing) {
-            CenterAlignedSymbol(name: icon, color: color, columnWidth: PowerLayout.sectionIconColumn)
-                .frame(width: PowerLayout.sectionIconColumn, alignment: .leading)
-                .padding(.top, 2)
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-            if let help {
-                HelpBadge(text: help)
-            }
+    private var wholeMachineLoadHelp: String {
+        String(localized: "Battery-side telemetry of the whole machine. Outside the package and other (Whole-Machine Load − Hardware Power) = combined total of display, keyboard backlight, storage, peripherals, board and power-conversion losses etc. — not measured item by item and cannot be split.")
+    }
+
+    private var hardwareHelp: String {
+        String(localized: "Telemetry source: AppleCLPC IOReport energy counters on this Mac; Energy Model on older macOS; root mode uses powermetrics CPU + GPU + ANE. DRAM/DCS always come from rootless telemetry and are not part of the root hardware total when root mode is on. CLPC Other package items = derived remainder of Package − listed rails. Root hardware total = CPU + GPU + ANE; no DRAM/DCS or per-cluster E/P watts.")
+    }
+
+    private var softwareHelp: String {
+        guard monitor.rootPrecisionEnabled else {
+            return String(localized: "Kernel-measured CPU energy total of the current user's processes (sum of each process's ri_energy_nj delta), no GPU; system and other users' processes are unreadable and excluded. When the counters are unavailable it falls back to CPU share × whole-machine load and is labelled Estimated.")
         }
+        var text = String(localized: "Root mode: Software Power is the apportioned Energy Impact estimate total over all root-visible processes. Energy Impact is a composite score (CPU time, GPU time and wakeups weighted) — a score, not watts; each process's ≈W = its share of all positive scores × hardware CPU + GPU + ANE total, covering system daemons, other users' processes and GPU activity. It is an estimate, not a kernel measurement.")
+        if let measured = sampler.softwarePower, measured.source == .measured, let watts = measured.watts {
+            text += " " + String(format: String(localized: "Reference: kernel-measured current-user CPU energy ≈%.1f W (no GPU), no longer the Software Power value in root mode."), watts)
+        } else {
+            text += " " + String(localized: "The kernel per-process counter still measures the current user's CPU energy (no GPU) as a reference, and is no longer the Software Power value in root mode.")
+        }
+        return text
+    }
+
+    private var differenceHelp: String {
+        if monitor.rootPrecisionEnabled {
+            return String(localized: "Root mode: Difference = Hardware Power − Software Power only. Software Power is already the all-process estimate total apportioned over CPU + GPU + ANE, so GPU/ANE are not deducted again (that would double-count); rootless DRAM/DCS are not part of the root hardware total and are not deducted. The result is normally near 0, leaving only rounding or sampling-window differences between the estimate total and the hardware total.")
+        }
+        return String(localized: "Difference = Hardware Power − Software Power − the listed GPU / ANE / DRAM / DCS rails present in the hardware total. Only the CPU portion not attributed to the current user's processes (kernel/system daemons, other users' processes, sampling-window differences) plus, for CLPC, the unlisted remainder of Package above the listed rails. DRAM/DCS/GPU/ANE are listed separately and not counted again.")
     }
 }
 
 /// Small secondary exclamation-mark badge placed next to a title. The full
-/// explanation is attached with the native macOS `.help` tooltip (and used as
-/// the accessibility label), so it only appears while the pointer rests on the
-/// badge and never adds visible paragraph text to the panel. The 18×18 frame
-/// gives the badge a comfortable hover target without drawing a background.
+/// explanation appears in a custom hover tooltip (`HelpTooltipController`)
+/// when the pointer rests on the badge and disappears when it leaves; nothing
+/// is added to the visible panel. The 18×18 frame gives the badge a comfortable
+/// hover target without drawing a background.
 private struct HelpBadge: View {
     let text: String
 
     var body: some View {
-        Image(systemName: "exclamationmark.circle")
-            .font(.system(size: 12, weight: .regular))
-            .foregroundStyle(.secondary)
+        HelpBadgeRepresentable(text: text)
             .frame(width: 18, height: 18)
-            .contentShape(Rectangle())
-            .help(text)
-            .accessibilityLabel(text)
     }
 }

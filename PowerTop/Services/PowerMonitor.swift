@@ -98,6 +98,22 @@ final class PowerMonitor {
         rootPrecisionEnabled && rootReading?.hardware?.hasAnyValue == true
     }
 
+    /// Software Power reading shown in the UI. Root off: the kernel-measured
+    /// current-user CPU energy (or its estimate fallback). Root on: the
+    /// apportioned Energy Impact estimate total over all root-visible processes
+    /// (nil watts until a valid sample with a usable hardware total arrives —
+    /// never a fake 0 W). The kernel-measured figure stays available as
+    /// `softwarePower` for the tooltip reference.
+    var effectiveSoftwarePower: SoftwarePowerReading? {
+        guard rootPrecisionEnabled else { return softwarePower }
+        return SoftwarePowerReading(
+            watts: rootReading?.estimatedTotalW,
+            source: .rootEstimate,
+            readableCount: rootReading?.tasks.count ?? 0,
+            deniedCount: 0
+        )
+    }
+
     private var timer: Timer?
     private var powerSourceNotifier: CFRunLoopSource?
     private var iopsRetainedContext: UnsafeMutableRawPointer?
@@ -317,14 +333,16 @@ final class PowerMonitor {
     }
 
     /// Apply a newly parsed helper sample to the sticky root cache. Only a
-    /// sample with at least one task row is accepted; an empty-task sample,
-    /// a parse failure or a missing file leaves the previous valid reading in
-    /// place. Internal so a verification harness can drive the same logic
-    /// with simulated sample timings and bad samples.
+    /// sample with at least one task row AND a usable hardware total (so the
+    /// Software Power estimate total is defined) is accepted; an empty-task
+    /// sample, a tasks-only sample without processor power, a parse failure or
+    /// a missing file leaves the previous valid reading in place. Internal so
+    /// a verification harness can drive the same logic with simulated sample
+    /// timings and bad samples.
     @discardableResult
     func ingestRootSample(_ parsed: RootPowermetricsReading?) -> Bool {
         guard rootPrecisionEnabled else { return false }
-        guard let parsed, !parsed.tasks.isEmpty else { return false }
+        guard let parsed, !parsed.tasks.isEmpty, parsed.estimatedTotalW != nil else { return false }
         rootReading = parsed
         return true
     }

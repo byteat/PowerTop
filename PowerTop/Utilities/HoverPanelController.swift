@@ -59,6 +59,7 @@ final class HoverPanelController: ObservableObject {
         // (including entering the panel) must not move the panel.
         hoverAnchorY = NSEvent.mouseLocation.y
         if currentContent != content {
+            HelpTooltipController.shared.hide()
             currentContent = content
             self.content = content
             rebuildPanel()
@@ -109,12 +110,16 @@ final class HoverPanelController: ObservableObject {
 
     private func hide() {
         cancelHide()
+        // The explanation tooltip is a separate floating panel; it must never
+        // outlive the hover panel that owns its badge.
+        HelpTooltipController.shared.hide()
         panel?.orderOut(nil)
         visible = false
     }
 
     func invalidate() {
         hide()
+        HelpTooltipController.shared.hide()
         panel?.close()
         panel = nil
         content = nil
@@ -127,6 +132,7 @@ final class HoverPanelController: ObservableObject {
     // MARK: - Panel construction
 
     private func rebuildPanel() {
+        HelpTooltipController.shared.hide()
         panel?.close()
         guard let content, let monitor else { return }
         let body = HoverPanelBody(content: content, controller: self, monitor: monitor)

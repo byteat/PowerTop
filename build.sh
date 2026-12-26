@@ -35,6 +35,7 @@ SWIFT_FILES=(
     "$PROJECT_DIR/PowerTop/Services/HardwarePowerSampler.swift"
     "$PROJECT_DIR/PowerTop/Services/RootPowermetrics.swift"
     "$PROJECT_DIR/PowerTop/Utilities/HoverPanelController.swift"
+  "$PROJECT_DIR/PowerTop/Utilities/HelpTooltipController.swift"
     "$PROJECT_DIR/PowerTop/Models/PowerConnectionPhase.swift"
     "$PROJECT_DIR/PowerTop/Models/PowerData.swift"
     "$PROJECT_DIR/PowerTop/Services/PowerMonitor.swift"

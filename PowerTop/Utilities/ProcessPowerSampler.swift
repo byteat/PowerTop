@@ -18,6 +18,10 @@ enum SoftwarePowerSource: Equatable {
     /// Fallback: CPU share × system power from `ps` (older systems or when the
     /// energy counters are unreadable). Always an estimate, never official.
     case estimated
+    /// Experimental root mode: the Software Power total is the apportioned
+    /// Energy Impact estimate over all root-visible processes (sum of the
+    /// per-process ≈W values). Always an estimate, not a kernel measurement.
+    case rootEstimate
 }
 
 /// One sampling interval's software-side summary.

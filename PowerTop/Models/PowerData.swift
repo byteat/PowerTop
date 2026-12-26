@@ -629,18 +629,32 @@ enum PowerAttribution {
     ///   subtracts software plus the root GPU and ANE only; the rootless
     ///   DRAM/DCS rows are not part of the root total and are not deducted.
     ///
-    /// Only measured figures count: nil when hardware telemetry is missing or
-    /// software power is absent / estimated / not finite, so no fake 0 W is
-    /// ever shown.
+    /// Root mode: Software Power is already the all-process estimate total
+    /// (apportioned Energy Impact over every root-visible process, CPU + GPU +
+    /// ANE), so Difference Power = Hardware Power − Software Power only — GPU
+    /// and ANE must NOT be deducted again. It is normally near 0, leaving only
+    /// rounding / sampling-window differences between the estimate total and
+    /// the hardware total.
+    ///
+    /// Root off: only measured figures count; nil when hardware telemetry is
+    /// missing or software power is absent / estimated / not finite, so no fake
+    /// 0 W is ever shown.
     static func differenceW(hardware: HardwarePowerReading?, software: SoftwarePowerReading?) -> Double? {
         guard let hardware, let total = hardware.totalW, total.isFinite else { return nil }
-        guard let software, software.source == .measured,
-              let softwareW = software.watts, softwareW.isFinite else { return nil }
-        var listedNonCPURails = 0.0
-        for rail in [hardware.gpuW, hardware.aneW, hardware.dramW, hardware.dcsW] {
-            if let rail, rail.isFinite { listedNonCPURails += rail }
+        guard let software, let softwareW = software.watts, softwareW.isFinite else { return nil }
+        let difference: Double
+        switch software.source {
+        case .rootEstimate:
+            difference = total - softwareW
+        case .measured:
+            var listedNonCPURails = 0.0
+            for rail in [hardware.gpuW, hardware.aneW, hardware.dramW, hardware.dcsW] {
+                if let rail, rail.isFinite { listedNonCPURails += rail }
+            }
+            difference = total - softwareW - listedNonCPURails
+        case .estimated:
+            return nil
         }
-        let difference = total - softwareW - listedNonCPURails
         guard difference.isFinite else { return nil }
         return max(0, difference)
     }
