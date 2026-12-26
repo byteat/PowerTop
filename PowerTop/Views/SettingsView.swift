@@ -119,9 +119,11 @@ struct SettingsView: View {
                                 .foregroundStyle(.red)
                                 .fixedSize(horizontal: false, vertical: true)
                         } else if monitor.rootPrecisionEnabled {
-                            Text(monitor.isRootPrecisionActive
-                                ? String(localized: "Running · root powermetrics (experimental). Turn off to remove the helper and return to rootless readings.")
-                                : String(localized: "Enabled · waiting for the first root sample…"))
+                            Text(monitor.isRootReadingStale
+                                ? String(localized: "Enabled · data may be stale, waiting for an update…")
+                                : (monitor.isRootPrecisionActive
+                                    ? String(localized: "Running · root powermetrics (experimental). Turn off to remove the helper and return to rootless readings.")
+                                    : String(localized: "Enabled · waiting for the first root sample…")))
                                 .font(.system(size: 10))
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)

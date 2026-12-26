@@ -5,7 +5,7 @@
 一个简洁轻量的菜单栏应用，实时显示你的 MacBook 正在消耗多少功率。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.5-blue" />
+  <img src="https://img.shields.io/badge/version-1.5.6-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -33,8 +33,8 @@ macOS 从来不会直接告诉你「现在系统正在消耗多少瓦」。Power
 - **容量与能量同行** — 设计、当前满充、剩余容量（mAh）与对应的设计、满电、当前总能量（Wh）并排显示。
 - **硬件功耗（实测）** — 免 root 通过 IOReport 读取 Apple Silicon 能耗计数器：SoC 封装合计与 CPU、GPU、ANE、DRAM、DCS 分项。在悬停面板中它是电池侧「整机负载」下的从属子项，并说明两者测量点不同导致的差异。
 - **软件功耗（可读即实测）** — 用内核每进程能耗计数器测量当前用户各进程的 CPU 能耗，在悬停面板中作为「整机负载」的从属子项展示，每进程列表直接跟在「软件功耗」行下方（不再单设分区）；系统与其他用户进程需 root 权限、未计入，GPU 能耗不按进程归属。计数器不可用时回退为「CPU 占比 × 整机负载」估算并明确标注为估算。
-- **整机负载与四色子项构成** — Popover 只保留一行高亮的「整机负载」（电池侧遥测；中性配色与详细参数一致：标签 secondary、数值 primary 加粗圆体、中性图标与中性 quaternary 胶囊底、保留展开箭头、无备注）。其悬停面板回到克制的列表风格，没有任何大色块：整机负载在最上（蓝色图标、13pt semibold 标签、15pt bold 圆体数值）并配一句 10pt 短备注；**硬件功耗**（绿色，11pt secondary 的 CPU / GPU / ANE / DRAM / DCS 紧凑分项）、**软件功耗**（靛蓝，内核每进程能耗计数实测的当前用户进程 CPU 能耗，不含 GPU，估算回退时标注）与**差值功耗**（紫色，硬件功耗 − 软件功耗）统一缩进 16pt 作为从属子项，各用 12pt 图标/标签、13pt semibold 圆体数值和一句短备注。每进程列表直接跟在「软件功耗」行下方，与硬件分项同为紧凑的 11pt secondary 风格（行距 2pt、左缘对齐子项标签文字、进程名单行截断、右侧百分比与靛蓝瓦数列右对齐）。悬停面板中颜色只用在图标、标签与数值上（随亮色、暗色与增强对比度自适应）。完整口径——差值包含哪些部分、整机负载 − 硬件功耗的测量点差、软件估算回退与 root 模式限制——收在底部 10pt tertiary 紧凑脚注区。软件为估算或任一侧不可用时隐藏差值功耗，绝不显示假 0 W。
-- **高精度能耗（实验性，需要 root，默认关闭）** — 设置面板中的可选开关会安装一个最小的 root LaunchDaemon，每秒运行一次 `powermetrics`，只写入 `/Library/Application Support/PowerTop`。它补充 root 实测的 CPU / GPU / ANE / 组合功耗、E/P 集群频率与活跃驻留，以及每进程 Energy Impact 前 5（含 GPU 时间与唤醒的综合评分，不是瓦数；瓦数按占比估算）。关闭开关会卸载 daemon 及其文件并回退到免 root 读数；限制与具体文件见下文。
+- **整机负载与四色子项构成** — Popover 只保留一行高亮的「整机负载」（电池侧遥测；中性配色与详细参数一致：标签 secondary、数值 primary 加粗圆体、中性图标与中性 quaternary 胶囊底、保留展开箭头、无备注）。其悬停面板回到克制的列表风格，没有任何大色块：整机负载在最上（蓝色图标、13pt semibold 标签、15pt bold 圆体数值）并配一句 10pt 短备注；**硬件功耗**（绿色，11pt secondary 的 CPU / GPU / ANE / DRAM / DCS 紧凑分项；DRAM 与 DCS 始终标注免 root 遥测）、**软件功耗**（靛蓝，内核每进程能耗计数实测的当前用户进程 CPU 能耗，不含 GPU，估算回退时标注）与**差值功耗**（紫色，硬件功耗 − 软件功耗）统一缩进 16pt 作为从属子项，各用 12pt 图标/标签、13pt semibold 圆体数值和一句短备注。每进程列表直接跟在「软件功耗」行下方，与硬件分项同为紧凑的 11pt secondary 风格（行距 2pt、左缘对齐子项标签文字、进程名单行截断、右侧百分比与靛蓝瓦数列右对齐）。悬停面板中颜色只用在图标、标签与数值上（随亮色、暗色与增强对比度自适应）。完整口径——差值包含哪些部分、整机负载 − 硬件功耗的测量点差、软件估算回退与 root 模式限制——收在底部 10pt tertiary 紧凑脚注区。软件为估算或任一侧不可用时隐藏差值功耗，绝不显示假 0 W。
+- **高精度能耗（实验性，需要 root，默认关闭）** — 设置面板中的可选开关会安装一个最小的 root LaunchDaemon，每秒运行一次 `powermetrics`，只写入 `/Library/Application Support/PowerTop`。它补充 root 实测的 CPU / GPU / ANE / 组合功耗、E/P 集群频率与活跃驻留，以及固定在悬停面板中的每进程能耗分区（Energy Impact 含 GPU 时间与唤醒的综合评分，不是瓦数；瓦数按占比估算）。关闭开关会卸载 daemon 及其文件并回退到免 root 读数；限制与具体文件见下文。
 - **液态玻璃** — macOS 26 及以上功能层控件使用系统液态玻璃，旧系统降级为半透明材质。
 - **1 秒刷新、插拔立即生效** — 功率读数每秒刷新；插拔电源瞬间立即刷新显示，并从该事件重新计时 1 秒周期。
 - **设置面板** — 菜单栏、低电量模式、通用设置与实验性高精度能耗开关集中管理；悬停「设置」行即可展开。退出按钮保留在 Popover 页脚（悬停变手型光标），不在设置面板内。
@@ -63,8 +63,8 @@ macOS 27 上公开的 IOReport Energy Model 计数器在没有私有授权时会
 
 - **开启** — 打开开关后，macOS 只弹一次管理员授权。PowerTop 会在 `/Library/Application Support/PowerTop/` 安装一个最小的 root LaunchDaemon（`com.powertop.powermetrics-helper`）和一段 shell 循环并加载它。密码在系统自带的弹窗中输入，PowerTop 不会看到也不会保存。
 - **运行内容** — helper 每秒运行一次 `/usr/bin/powermetrics -n 1 -i 1000 --samplers cpu_power,gpu_power,ane_power,tasks --show-process-energy -f plist`，原子替换 `/Library/Application Support/PowerTop/powermetrics.plist`，不写其他文件。
-- **补充的数据** — root 实测的 CPU / GPU / ANE / 组合功耗替代悬停面板中的硬件功耗子项及其分项，并在悬停面板与设置中明确写「root 实测 · powermetrics（实验性）」；E/P 集群频率与活跃驻留；以及 `tasks` 采样器的每进程 Energy Impact 前 5。Energy Impact 是 powermetrics 覆盖 CPU、GPU 时间与唤醒的综合评分，**不是瓦数**；旁边的瓦数只是按各任务 Energy Impact 占 SoC 组合功耗的比例估算。
-- **本机限制（macOS 27.3）** — powermetrics 没有 `memory_power` 采样器，因此 DRAM/DCS 功耗仍来自免 root 遥测并以脚注列出；它不提供 E/P 分核瓦数（只有频率/驻留）；估算覆盖 root 可见的全部进程，不只是当前用户；「软件功耗」子项与其前 5 仍保留内核计数器实测的当前用户 CPU 能耗。powermetrics 自身也说明其功耗值为估算。
+- **补充的数据** — root 实测的 CPU / GPU / ANE / 组合功耗替代悬停面板中的硬件功耗子项及其分项，并在悬停面板与设置中明确写「root 实测 · powermetrics（实验性）」；E/P 集群频率与活跃驻留；以及 `tasks` 采样器的每进程能耗分区，标题为「进程能耗 · root 实测（实验性）」（英文 Per-Process Energy · root measured (experimental)），评分列本地化为「评分 N」/ Score N，瓦数为 ≈W 估算。该分区在 root 模式开启期间固定在原位置：首个样本到达前显示「等待首个采样…」，之后用 sticky 缓存保留最后一次有效样本，慢采样、空 tasks、解析失败或文件短暂缺失都不会让它消失或让硬件行切回免 root；样本超过 5 秒会显示小字「数据可能已过期 · 等待更新」，缓存值继续显示。说明文字讲清能耗评分与硬件/软件/差值功耗的关系。
+- **本机限制（macOS 27.3）** — powermetrics 没有 `memory_power` 采样器，因此 DRAM 与 DCS 始终来自免 root 遥测，在硬件功耗分项中无论 root 开/关都标注为「DRAM（免 root 遥测）」「DCS（免 root 遥测）」（英文 DRAM / DCS (rootless telemetry)）；root 模式下这两行排在 root 分项与集群之后，不计入 root 硬件功耗合计（powermetrics 的 CPU + GPU + ANE 之和）。它不提供 E/P 分核瓦数（只有频率/驻留）；每进程估算覆盖 root 可见的全部进程，不只是当前用户；「软件功耗」子项与其进程列表仍保留内核计数器实测的当前用户 CPU 能耗。powermetrics 自身也说明其功耗值为估算。
 - **关闭 / 回退** — 关闭开关会再次请求一次管理员授权，停止并移除 daemon、其 plist 与 `/Library/Application Support/PowerTop`，随后回到免 root 的 IOReport / `proc_pid_rusage` 读数。取消或授权失败会保持原状态与免 root 读数不变，并在设置面板显示提示。
 - **退出行为** — launchd 监视用户目录下的标记文件 `~/Library/Application Support/PowerTop/root-mode.active`；退出 PowerTop 会删除该标记，helper 立即停止。daemon 本身保留到下次启动，直到关闭开关才卸载。
 - **隐私** — 所有采样只保存在上述两个本地目录，不上传，不保存密码。
@@ -137,6 +137,15 @@ open build/PowerTop.app
 本地可用 `scripts/render-screenshots.sh` 复现：在 `/tmp` 临时目录编译专用渲染器，只使用虚构数据、不读取真实电池或进程信息，结束后自动清理临时文件。
 
 ## 更新内容
+
+### v1.5.6
+
+- **root 每进程能耗分区稳定常显** — root 模式开启期间该分区固定在原位置：首个样本前显示「等待首个采样…」占位；之后 PowerMonitor 维护最后一次有效样本的 sticky 缓存，慢采样（1.2 / 2.4 / 4.2 秒）、某次 tasks 为空、解析失败或文件短暂缺失都不会让分区或 root 硬件值消失、闪回免 root。样本超过 5 秒时显示小字「数据可能已过期 · 等待更新」，缓存值继续显示；关闭 root 模式即清空缓存并完整回退免 root 读数。
+- **root 分区中文化、去掉「Top 5」字样** — 标题改为「进程能耗 · root 实测（实验性）」（英文 Per-Process Energy · root measured (experimental)）；评分列显示「评分 400」（英文 Score 400），悬停 help 文本同步本地化。说明文字讲清：能耗评分综合 CPU、GPU 时间与唤醒，不是瓦数；≈W 为评分占比 × 硬件 CPU+GPU+ANE 合计的估算，覆盖全部 root 可见进程；不同于内核实测的「软件功耗」（仅当前用户 CPU、不含 GPU）；此估算已含系统/GPU，仍为估算，不可与硬件/软件行加减，仅用于看谁在耗电。
+- **DRAM / DCS 无论 root 开关都显式标注免 root 遥测** — 硬件功耗分项始终显示「DRAM（免 root 遥测）」「DCS（免 root 遥测）」（英文 DRAM / DCS (rootless telemetry)）。root 关闭时 CLPC/Energy Model 合计照旧包含它们；root 开启时硬件分项为 root 实测 CPU/GPU/ANE + E-Cluster/P-Cluster 频率与驻留，再接两行免 root DRAM/DCS，root 硬件合计（CPU+GPU+ANE）不含这两行，脚注明确说明；免 root 某值不可用时不显示假值。
+- **验证** — 22 项 harness 模拟 1.0 / 1.2 / 2.4 / 4.2 秒节奏、空 tasks 样本、解析失败、文件缺失、>5 秒停摆与恢复、关闭/重新开启：root 硬件与分区始终稳定，关闭后正确回退免 root。悬停面板 fitting 高度：免 root 514pt、占位 727pt、root 正常 870pt、root 过期 893pt（屏幕可见高度 949pt）。中英各 170 键，无缺失、无未引用。
+
+完整版本档案见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
 
 ### v1.5.5
 

@@ -43,11 +43,12 @@ struct RootPowermetricsReading: Equatable {
     let sampledAt: Date
     let elapsedNs: UInt64?
 
-    /// A root sample is trusted for a few seconds only; if the helper stops
-    /// (PowerTop quit, daemon removed, powermetrics failure) the UI falls back
-    /// to the rootless readings instead of showing stale data.
+    /// Freshness window for the "data may be stale · waiting for an update"
+    /// hint. It never hides the root section or switches hardware back to
+    /// rootless: while root mode is on the last valid sample stays on screen
+    /// (PowerMonitor keeps it as a sticky cache).
     func isFresh(now: Date = Date()) -> Bool {
-        now.timeIntervalSince(sampledAt) >= -1.0 && now.timeIntervalSince(sampledAt) < 3.5
+        now.timeIntervalSince(sampledAt) >= -1.0 && now.timeIntervalSince(sampledAt) < 5.0
     }
 }
 

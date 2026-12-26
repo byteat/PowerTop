@@ -13,7 +13,8 @@ import SwiftUI
 /// otherwise) — measured watts per rail. With the experimental root mode on,
 /// the hardware figures come from `powermetrics` (root measured, experimental);
 /// powermetrics has no DRAM/DCS power and no per-cluster E/P watts on this Mac,
-/// so DRAM/DCS stay available from rootless telemetry in the footnote.
+/// so DRAM/DCS are always listed from rootless telemetry and labelled as such
+/// (in root mode the powermetrics total excludes them; the footnote says so).
 ///
 /// Software: kernel per-process energy counters (`ri_energy_nj`), measured for
 /// the current user's processes only; system and other users' processes need
@@ -49,11 +50,6 @@ struct TopAppsView: View {
         return software.source != .measured || software.watts == nil
     }
 
-    private var hasRootTasks: Bool {
-        if let root = monitor.rootReading, monitor.rootReadingFresh, !root.tasks.isEmpty { return true }
-        return false
-    }
-
     var body: some View {
         panelContent
             .focusEffectDisabled()
@@ -62,8 +58,11 @@ struct TopAppsView: View {
     private var panelContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             loadSection
-            if let root = monitor.rootReading, monitor.rootReadingFresh, !root.tasks.isEmpty {
-                rootTasksSection(root)
+            // While root mode is on this section is always present at a fixed
+            // position: placeholder before the first sample, sticky cached rows
+            // afterwards (with a small stale hint if the helper is slow).
+            if monitor.rootPrecisionEnabled {
+                rootTasksSection
             }
             Spacer(minLength: 0)
         }
@@ -210,19 +209,30 @@ struct TopAppsView: View {
             }
             if let gpu = hardware.gpuW { railRow("GPU", gpu) }
             if let ane = hardware.aneW { railRow("ANE", ane) }
-            if let dram = hardware.dramW { railRow("DRAM", dram) }
-            if let dcs = hardware.dcsW { railRow(String(localized: "DCS (memory controller)"), dcs) }
-        }
-        .padding(.leading, 18)
 
-        if hardware.source == .powermetricsRoot, let root = monitor.rootReading, monitor.rootReadingFresh {
-            VStack(alignment: .leading, spacing: 0) {
+            // Root mode: cluster frequency / active residency from powermetrics
+            // (it publishes no per-cluster E/P watts on this Mac).
+            if hardware.source == .powermetricsRoot, let root = monitor.rootReading, !root.clusters.isEmpty {
                 ForEach(root.clusters) { cluster in
                     infoRow(cluster.name, clusterValue(cluster))
                 }
             }
-            .padding(.leading, 18)
+
+            // DRAM / DCS always come from rootless telemetry (IOReport AppleCLPC
+            // or Energy Model) and are labelled as such in both modes. In root
+            // mode the powermetrics Hardware Power total is CPU + GPU + ANE and
+            // excludes these two rows (the footnote says so).
+            let rootless: HardwarePowerReading? = hardware.source == .powermetricsRoot ? monitor.hardwarePower : hardware
+            if let rootless, rootless.source != .powermetricsRoot {
+                if let dram = rootless.dramW {
+                    railRow(String(localized: "DRAM (rootless telemetry)"), dram)
+                }
+                if let dcs = rootless.dcsW {
+                    railRow(String(localized: "DCS (rootless telemetry)"), dcs)
+                }
+            }
         }
+        .padding(.leading, 18)
     }
 
     private func railRow(_ name: String, _ watts: Double) -> some View {
@@ -339,7 +349,7 @@ struct TopAppsView: View {
                 if isSoftwareEstimated {
                     footnote(String(localized: "Software Power is estimated from CPU share × whole-machine load because the kernel counters are unavailable; not official per-app watts."))
                 }
-                if monitor.rootReadingFresh {
+                if monitor.rootPrecisionEnabled {
                     footnote(rootFootnote)
                 }
             }
@@ -355,66 +365,66 @@ struct TopAppsView: View {
     }
 
     private var rootFootnote: String {
-        var text = String(localized: "Root mode: powermetrics reports no DRAM/DCS watts or per-cluster E/P watts; Energy Impact is a composite score, not watts, and its watt column is an estimate by share of combined power covering every process root can see.")
-        if let rootless = monitor.hardwarePower, rootless.source != .powermetricsRoot {
-            let parts = rootlessDramParts(rootless)
-            if !parts.isEmpty {
-                text += " " + String(format: String(localized: "Rootless telemetry: %@."), parts.joined(separator: " · "))
-            }
-        }
-        return text
+        String(localized: "Root mode: Hardware Power total is the powermetrics CPU + GPU + ANE sum and excludes the DRAM/DCS rows above (rootless telemetry, shown for reference only); powermetrics reports no DRAM/DCS watts or per-cluster E/P watts. Energy Impact is a composite score, not watts; its watt column is an estimate by share of combined power covering every process root can see.")
     }
 
-    private func rootlessDramParts(_ reading: HardwarePowerReading) -> [String] {
-        var parts: [String] = []
-        if let dram = reading.dramW { parts.append(String(format: "DRAM %.1f W", dram)) }
-        if let dcs = reading.dcsW { parts.append(String(format: "DCS %.1f W", dcs)) }
-        return parts
-    }
-
-    // MARK: - Root Energy Impact (experimental)
+    // MARK: - Per-process energy (root, experimental)
 
     @ViewBuilder
-    private func rootTasksSection(_ root: RootPowermetricsReading) -> some View {
+    private var rootTasksSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            sectionHeader(icon: "lock.open.fill", color: .orange, title: String(localized: "Root Energy Impact Top 5 (experimental)"))
+            sectionHeader(icon: "lock.open.fill", color: .orange, title: String(localized: "Per-Process Energy · root measured (experimental)"))
 
-            Text(String(localized: "root measured (experimental) · Energy Impact score (CPU, GPU time, wakeups — not watts) · ≈ W estimated by share"))
+            Text(String(localized: "Energy Impact score (CPU/GPU time + wakeups, not watts); ≈W = score share × hardware CPU+GPU+ANE total, all root-visible processes. Unlike Software Power (current-user CPU, no GPU), it includes system/GPU; ranking only, not additive with other rows."))
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
-                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, PowerLayout.sectionTextIndent)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            ForEach(root.tasks.prefix(5)) { task in
-                HStack(spacing: 8) {
-                    Text(task.name)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Spacer(minLength: 6)
-                    Text(String(format: "EI %.0f", task.energyImpact))
-                        .font(.system(size: 11))
-                        .monospacedDigit()
+            if let root = monitor.rootReading {
+                if monitor.isRootReadingStale {
+                    Text(String(localized: "Data may be stale · waiting for an update"))
+                        .font(.system(size: 10))
                         .foregroundStyle(.secondary)
-                        .frame(minWidth: 56, alignment: .trailing)
-                    Text(task.estimatedWatts.map { String(format: "≈%.1f W", $0) } ?? "—")
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(.orange)
-                        .frame(width: 58, alignment: .trailing)
+                        .padding(.leading, PowerLayout.sectionTextIndent)
+                        .padding(.vertical, 2)
                 }
-                .padding(.vertical, 3)
-                .padding(.leading, PowerLayout.sectionTextIndent)
-                .help(taskHelp(task))
+                ForEach(root.tasks.prefix(5)) { task in
+                    HStack(spacing: 8) {
+                        Text(task.name)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Spacer(minLength: 6)
+                        Text(String(format: String(localized: "Score %.0f"), task.energyImpact))
+                            .font(.system(size: 11))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 56, alignment: .trailing)
+                        Text(task.estimatedWatts.map { String(format: "≈%.1f W", $0) } ?? "—")
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.orange)
+                            .frame(width: 58, alignment: .trailing)
+                    }
+                    .padding(.vertical, 3)
+                    .padding(.leading, PowerLayout.sectionTextIndent)
+                    .help(taskHelp(task))
+                }
+            } else {
+                Text(String(localized: "Waiting for the first sample…"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, PowerLayout.sectionTextIndent)
+                    .padding(.vertical, 4)
             }
         }
     }
 
     private func taskHelp(_ task: RootTaskSample) -> String {
-        var parts = [String(format: "Energy Impact %.1f", task.energyImpact)]
-        if let cpu = task.cpuMsPerS { parts.append(String(format: "CPU %.1f ms/s", cpu)) }
-        if let gpu = task.gpuMsPerS { parts.append(String(format: "GPU %.1f ms/s", gpu)) }
+        var parts = [String(format: String(localized: "Energy Impact %.1f"), task.energyImpact)]
+        if let cpu = task.cpuMsPerS { parts.append(String(format: String(localized: "CPU %.1f ms/s"), cpu)) }
+        if let gpu = task.gpuMsPerS { parts.append(String(format: String(localized: "GPU %.1f ms/s"), gpu)) }
         return parts.joined(separator: " · ")
     }
 

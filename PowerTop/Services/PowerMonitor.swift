@@ -54,21 +54,40 @@ final class PowerMonitor {
     var softwarePower: SoftwarePowerReading?
     /// Experimental root mode (powermetrics). Off by default; only enabled by
     /// an explicit toggle that installs the root helper with administrator
-    /// authorization. `rootReading` is the latest decoded helper sample and is
-    /// trusted only while fresh.
+    /// authorization.
     var rootPrecisionEnabled: Bool = false
     var rootPrecisionBusy: Bool = false
     var rootPrecisionError: String?
+    /// Sticky cache of the last valid root sample (parsed with at least one
+    /// task row). Empty-task, failed or missing samples never clear it; it is
+    /// cleared only when root mode is turned off (or while it is off). The UI
+    /// keeps showing this cache while root mode is on, so a slow helper tick
+    /// can no longer make the root hardware row or the process-energy section
+    /// disappear and reappear.
     private(set) var rootReading: RootPowermetricsReading?
-    private(set) var rootReadingFresh: Bool = false
     private var rootLastMTime: Date?
     private var rootLastSize: UInt64 = 0
 
-    /// Hardware reading shown in the UI: the root powermetrics sample while
-    /// the experimental mode is on and its data is fresh, otherwise the
-    /// rootless IOReport reading. Falls back automatically if the helper stops.
+    /// Freshness of the cached root sample. Used only for the small "data may
+    /// be stale · waiting for an update" hint — never for hiding the section
+    /// or switching hardware back to rootless while root mode is on.
+    var rootReadingFresh: Bool {
+        rootReading?.isFresh() ?? false
+    }
+
+    /// True while root mode is on and the cached sample has aged past the
+    /// freshness window (helper slow or stalled). The cached values stay on
+    /// screen; the UI adds a secondary stale hint.
+    var isRootReadingStale: Bool {
+        rootPrecisionEnabled && rootReading != nil && !rootReadingFresh
+    }
+
+    /// Hardware reading shown in the UI. While root mode is on and the sticky
+    /// cache has root hardware values, those stay on screen regardless of the
+    /// sample's age; otherwise the rootless IOReport reading is used. Turning
+    /// root mode off clears the cache and returns completely to rootless.
     var effectiveHardwarePower: HardwarePowerReading? {
-        if rootReadingFresh, let hardware = rootReading?.hardware, hardware.hasAnyValue {
+        if rootPrecisionEnabled, let hardware = rootReading?.hardware, hardware.hasAnyValue {
             return hardware
         }
         return hardwarePower
@@ -76,7 +95,7 @@ final class PowerMonitor {
 
     /// True while the UI is showing root-sourced hardware power.
     var isRootPrecisionActive: Bool {
-        rootReadingFresh && rootReading?.hardware?.hasAnyValue == true
+        rootPrecisionEnabled && rootReading?.hardware?.hasAnyValue == true
     }
 
     private var timer: Timer?
@@ -264,13 +283,13 @@ final class PowerMonitor {
                 switch result {
                 case .success:
                     self.rootPrecisionEnabled = true
+                    self.rootReading = nil
                     self.rootLastMTime = nil
                     self.rootLastSize = 0
                     self.pollRootPrecision()
                 case .failure(let error):
                     self.rootPrecisionEnabled = false
                     self.rootReading = nil
-                    self.rootReadingFresh = false
                     self.rootPrecisionError = error.userMessage
                 }
             } else {
@@ -279,7 +298,6 @@ final class PowerMonitor {
                 case .success:
                     self.rootPrecisionEnabled = false
                     self.rootReading = nil
-                    self.rootReadingFresh = false
                     self.rootLastMTime = nil
                     self.rootLastSize = 0
                 case .failure(let error):
@@ -290,26 +308,39 @@ final class PowerMonitor {
         }
     }
 
-    /// Preview / verification hook: injects a decoded root sample without
-    /// installing the root helper. Never called at runtime.
-    func setRootReadingForPreview(_ reading: RootPowermetricsReading?, fresh: Bool = true) {
+    /// Preview / verification hook: injects a decoded root sample and the
+    /// enabled state without installing the root helper. Never called at
+    /// runtime.
+    func setRootReadingForPreview(_ reading: RootPowermetricsReading?, enabled: Bool = true) {
+        rootPrecisionEnabled = enabled
         rootReading = reading
-        rootReadingFresh = fresh && reading != nil
     }
 
-    /// Read the helper's output file only when its mtime/size changed, decode
-    /// it, and mark it fresh for a few seconds. Runs on the 1 s tick; a single
-    /// stat is all that happens when root mode is off.
-    private func pollRootPrecision() {
+    /// Apply a newly parsed helper sample to the sticky root cache. Only a
+    /// sample with at least one task row is accepted; an empty-task sample,
+    /// a parse failure or a missing file leaves the previous valid reading in
+    /// place. Internal so a verification harness can drive the same logic
+    /// with simulated sample timings and bad samples.
+    @discardableResult
+    func ingestRootSample(_ parsed: RootPowermetricsReading?) -> Bool {
+        guard rootPrecisionEnabled else { return false }
+        guard let parsed, !parsed.tasks.isEmpty else { return false }
+        rootReading = parsed
+        return true
+    }
+
+    /// Read the helper's output file only when its mtime/size changed and feed
+    /// the parsed sample into the sticky cache. Runs on the 1 s tick; a single
+    /// stat is all that happens when root mode is off. A missing or unchanged
+    /// file never clears the cache — staleness is surfaced by the UI hint.
+    func pollRootPrecision(outputPath: String = RootPrecisionSupport.outputPath) {
         guard rootPrecisionEnabled else {
             rootReading = nil
-            rootReadingFresh = false
             return
         }
-        let path = RootPrecisionSupport.outputPath
+        let path = outputPath
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
               let mtime = attrs[.modificationDate] as? Date else {
-            rootReadingFresh = false
             return
         }
         let size = (attrs[.size] as? NSNumber)?.uint64Value ?? 0
@@ -318,10 +349,9 @@ final class PowerMonitor {
             rootLastSize = size
             if let data = FileManager.default.contents(atPath: path),
                let parsed = RootPowermetricsParser.parse(data: data, sampledAt: mtime) {
-                rootReading = parsed
+                ingestRootSample(parsed)
             }
         }
-        rootReadingFresh = rootReading?.isFresh() ?? false
     }
 
     /// IOPS power-source notification entry point. Internal so a verification
