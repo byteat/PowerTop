@@ -5,7 +5,7 @@
 A lightweight macOS menu bar app that shows how much power your MacBook is using in real time.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.1-blue" />
+  <img src="https://img.shields.io/badge/version-1.1.2-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -17,7 +17,7 @@ A lightweight macOS menu bar app that shows how much power your MacBook is using
 - **Power flow and totals** — See whether power comes from the charger, the battery, or both at once, plus AC input, battery charge or discharge rate, and total system load.
 - **Power breakdown** — Whole-machine load with hardware, software, difference, and outside-package items. When battery-side telemetry lags below measured hardware power, whole-machine load uses the hardware measurement as a lower bound and Outside the Package & Other shows — rather than 0.0; Difference Power remains Hardware − Software.
 - **Per-process power** — Top power-consuming processes with their estimated wattage.
-- **Charger and battery details** — Charger wattage and load rate, charge level, health, temperature, cycle count, charge limit, and estimated time to empty or full.
+- **Charger and battery details** — Charger wattage and load rate, charge level, health, temperature, cycle count, charge limit, and estimated time to empty or full. Health prefers macOS's own Maximum Capacity figure, cached in the background; when the system value is unavailable it falls back to current maximum capacity divided by design capacity.
 - **Battery level and health colours** — Below 50% battery level or below 80% health, the bar, icon and percentage turn orange; at or above the threshold they are green.
 - **Cell and lifetime stats** — Cell topology and per-cell readings, capacity in mAh and energy in Wh side by side, and lifetime statistics.
 - **Low Power Mode aware** — Follows system Low Power Mode and turns amber while it is on.

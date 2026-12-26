@@ -2,6 +2,12 @@
 
 Mower · macOS 菜单栏电源与电池监控应用
 
+## v1.1.2
+
+| 中文 | English |
+| --- | --- |
+| 修正电池健康度与 macOS 系统报告不一致的问题：健康度优先采用系统报告的「最大容量」（Maximum Capacity）口径并在后台缓存，系统值不可用时回退为原有容量比值算法；主面板与详细参数的百分比及阈值颜色共用同一健康度。 | Fixed battery health disagreeing with macOS: health now prefers the system-reported Maximum Capacity value, cached in the background, and falls back to the previous capacity-ratio formula when the system value is unavailable; the popover and details panel share the same health percentage and threshold colour. |
+
 ## v1.1.1
 
 | 中文 | English |

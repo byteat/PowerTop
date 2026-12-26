@@ -31,6 +31,7 @@ SOURCES=(
   "$PROJECT_DIR/PowerTop/Utilities/BatteryChargeLimit.swift"
   "$PROJECT_DIR/PowerTop/Utilities/TemperatureUnits.swift"
   "$PROJECT_DIR/PowerTop/Utilities/LowPowerMode.swift"
+  "$PROJECT_DIR/PowerTop/Utilities/SystemBatteryHealth.swift"
   "$PROJECT_DIR/PowerTop/Utilities/ProcessPowerSampler.swift"
   "$PROJECT_DIR/PowerTop/Services/HardwarePowerSampler.swift"
   "$PROJECT_DIR/PowerTop/Services/RootPowermetrics.swift"
@@ -73,8 +74,8 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
     <key>CFBundleDisplayName</key><string>Mower</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleShortVersionString</key><string>1.1.1</string>
-    <key>CFBundleVersion</key><string>5</string>
+    <key>CFBundleShortVersionString</key><string>1.1.2</string>
+    <key>CFBundleVersion</key><string>6</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict>
 </plist>

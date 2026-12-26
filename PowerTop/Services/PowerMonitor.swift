@@ -172,6 +172,9 @@ final class PowerMonitor {
 
     func start() {
         guard timer == nil else { return }
+        // One synchronous read at launch so the first frame already shows the
+        // system's Maximum Capacity rather than the legacy ratio.
+        SystemBatteryHealthProvider.shared.refreshSynchronouslyIfNeeded(force: true)
         let (raw, available) = readPowerData()
         isDataAvailable = available
         lastExternalConnected = raw.isOnAC
@@ -300,6 +303,7 @@ final class PowerMonitor {
         slowTick += 1
         if slowTick % 3 == 0 {
             lowPowerModeEnabled = LowPowerMode.isEnabled()
+            SystemBatteryHealthProvider.shared.refreshIfNeeded()
         }
     }
 
@@ -516,7 +520,10 @@ final class PowerMonitor {
         let cellDisconnectCount = extractInt(from: props, key: "BatteryCellDisconnectCount")
 
         // Battery health — DesignCapacity / FCC / Nominal often live in BatteryData on Apple Silicon.
-        let capacitySnapshot = readBatteryCapacitySnapshot(from: props)
+        let capacitySnapshot = readBatteryCapacitySnapshot(
+            from: props,
+            systemMaximumCapacityPercent: SystemBatteryHealthProvider.shared.currentPercent
+        )
         let designCapacity = capacitySnapshot.designCapacityMAH
         let rawMaxCapacity = capacitySnapshot.rawMaxCapacityMAH
         let nominalChargeCapacity = capacitySnapshot.nominalChargeCapacityMAH

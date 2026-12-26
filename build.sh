@@ -31,6 +31,7 @@ SWIFT_FILES=(
     "$PROJECT_DIR/PowerTop/Utilities/BatteryChargeLimit.swift"
     "$PROJECT_DIR/PowerTop/Utilities/TemperatureUnits.swift"
     "$PROJECT_DIR/PowerTop/Utilities/LowPowerMode.swift"
+    "$PROJECT_DIR/PowerTop/Utilities/SystemBatteryHealth.swift"
     "$PROJECT_DIR/PowerTop/Utilities/ProcessPowerSampler.swift"
     "$PROJECT_DIR/PowerTop/Services/HardwarePowerSampler.swift"
     "$PROJECT_DIR/PowerTop/Services/RootPowermetrics.swift"

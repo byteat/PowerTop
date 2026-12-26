@@ -144,8 +144,22 @@ struct BatteryCapacitySnapshot: Equatable {
     let dailyMinSoc: Int?
     let dailyMaxSoc: Int?
     let temperatureCentidegrees: Int?
+    /// macOS's own Maximum Capacity percentage, when the cached system read is
+    /// available. `nil` means the system value is unavailable and `healthPercent`
+    /// falls back to the capacity-ratio formula.
+    var systemMaximumCapacityPercent: Int? = nil
 
     var healthPercent: Int? {
+        if let system = systemMaximumCapacityPercent {
+            return min(100, max(0, system))
+        }
+        return fallbackHealthPercent
+    }
+
+    /// Legacy estimate: current maximum capacity divided by design capacity.
+    /// `AppleRawMaxCapacity` / `FullChargeCapacity` fluctuate with charge level,
+    /// so this can disagree with macOS's Maximum Capacity (e.g. 79% vs 84%).
+    var fallbackHealthPercent: Int? {
         guard let design = designCapacityMAH, design > 0 else { return nil }
         let current = rawMaxCapacityMAH ?? fullChargeCapacityMAH ?? nominalChargeCapacityMAH
         guard let current, current > 0 else { return nil }
@@ -153,7 +167,10 @@ struct BatteryCapacitySnapshot: Equatable {
     }
 }
 
-func readBatteryCapacitySnapshot(from props: [String: Any]) -> BatteryCapacitySnapshot {
+func readBatteryCapacitySnapshot(
+    from props: [String: Any],
+    systemMaximumCapacityPercent: Int? = nil
+) -> BatteryCapacitySnapshot {
     let batteryData = extractDict(from: props, key: "BatteryData")
 
     func packOrBatteryData(_ key: String) -> Int? {
@@ -181,7 +198,8 @@ func readBatteryCapacitySnapshot(from props: [String: Any]) -> BatteryCapacitySn
             ?? extractInt(from: props, key: "DailyMaxSoc")
             ?? bankBatteryData.flatMap { extractInt(from: $0, key: "DailyMaxSoc") },
         temperatureCentidegrees: packOrBatteryData("Temperature")
-            ?? bankBatteryData.flatMap { extractInt(from: $0, key: "Temperature") }
+            ?? bankBatteryData.flatMap { extractInt(from: $0, key: "Temperature") },
+        systemMaximumCapacityPercent: systemMaximumCapacityPercent
     )
 }
 
