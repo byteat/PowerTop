@@ -2,13 +2,15 @@ import SwiftUI
 
 /// Hover panel opened from the Whole-Machine Load row.
 ///
-/// Restrained list layout (no filled colour blocks): the parent row is
-/// Whole-Machine Load (blue icon / label / larger value); Hardware Power
-/// (green), Software Power (indigo), Difference Power (purple) and Outside the
-/// Package & Other (teal, closing row) are indented one level as its
-/// subordinate items, each with one short 10 pt note. Hardware and Software sit
-/// next to each other; the hardware rails and the per-process list follow as
-/// compact secondary lists. Full definitions and limits are not shown inline: each title
+/// Restrained list layout (no filled colour blocks, no connector lines):
+/// three levels told by indentation alone. Level 1: Whole-Machine Load (blue
+/// parent row). Level 2 (+16 pt): Hardware Power (green) and, closing the list
+/// at the same indent, Outside the Package & Other (teal) — the two add up to
+/// the parent. Level 3 (+32 pt, inside Hardware's subtree): Software Power
+/// (indigo) and Difference Power (purple), because Hardware = Software +
+/// Difference + the listed DRAM/DCS (and GPU/ANE) rails. The hardware rails
+/// and the per-process list follow as compact secondary lists aligned with
+/// their parent label text; each title has one short 10 pt note. Full definitions and limits are not shown inline: each title
 /// carries a small exclamation-mark badge whose custom hover tooltip reveals
 /// the complete explanation outside the panel.
 ///
@@ -85,6 +87,19 @@ struct TopAppsView: View {
         VStack(alignment: .leading, spacing: 0) {
             parentRow
 
+            // Three levels, told only by indentation, weight and colour (no
+            // capsules, no connector lines):
+            //   level 1 (0 pt)   Whole-Machine Load — the parent row
+            //   level 2 (+16)    Hardware Power (with its watt rails and
+            //                    cluster footnote) and Outside the Package &
+            //                    Other, which closes the list as Hardware's
+            //                    sibling
+            //   level 3 (+32)    Software Power (with its process list) and
+            //                    Difference Power — Hardware's own children:
+            //                    Hardware = Software + Difference + DRAM/DCS etc.
+            // If Hardware Power is unavailable its subtree (Software and
+            // Difference) is not shown; Outside still depends only on its own
+            // data (Whole − Hardware).
             VStack(alignment: .leading, spacing: 9) {
                 if let hardware, let total = hardware.totalW {
                     VStack(alignment: .leading, spacing: 5) {
@@ -98,37 +113,44 @@ struct TopAppsView: View {
                         )
                         hardwareDetails(hardware)
                     }
-                }
-                if let software {
-                    VStack(alignment: .leading, spacing: 5) {
-                        softwareChild(software)
-                        // Root off: the measured current-user Top 5 (CPU watts).
-                        // Root on: the root Energy Impact Top 5 (score + ≈W
-                        // estimate) is the single per-process list and lives
-                        // right here under Software Power.
-                        if monitor.rootPrecisionEnabled {
-                            rootSoftwareList
-                        } else {
-                            softwareTopList
+
+                    // Hardware's subtree: one more level of indentation.
+                    VStack(alignment: .leading, spacing: 9) {
+                        if let software {
+                            VStack(alignment: .leading, spacing: 5) {
+                                softwareChild(software)
+                                // Root off: the measured current-user Top 5
+                                // (CPU watts). Root on: the root Energy Impact
+                                // Top 5 (score + ≈W estimate) is the single
+                                // per-process list, right under Software Power.
+                                // The list keeps the same +18 pt inner indent,
+                                // so it lines up with the Software label text.
+                                if monitor.rootPrecisionEnabled {
+                                    rootSoftwareList
+                                } else {
+                                    softwareTopList
+                                }
+                            }
+                        }
+                        if let difference = differencePowerW {
+                            childRow(
+                                icon: "plus.forwardslash.minus",
+                                accent: .difference,
+                                label: String(localized: "Difference Power"),
+                                value: String(format: "%.1f W", difference),
+                                note: monitor.rootPrecisionEnabled
+                                    ? String(localized: "Hardware − root estimate − DRAM/DCS;\nremainder is Other package items")
+                                    : String(localized: "Hardware − Software − listed GPU/ANE/DRAM/DCS rails"),
+                                help: differenceHelp
+                            )
                         }
                     }
+                    .padding(.leading, 16)
                 }
-                if let difference = differencePowerW {
-                    childRow(
-                        icon: "plus.forwardslash.minus",
-                        accent: .difference,
-                        label: String(localized: "Difference Power"),
-                        value: String(format: "%.1f W", difference),
-                        note: monitor.rootPrecisionEnabled
-                            ? String(localized: "Hardware − root estimate − DRAM/DCS;\nremainder is Other package items")
-                            : String(localized: "Hardware − Software − listed GPU/ANE/DRAM/DCS rails"),
-                        help: differenceHelp
-                    )
-                }
-                // Outside the Package & Other comes last: Hardware Power and
-                // Software Power sit next to each other (Hardware = Software +
-                // Difference + DRAM/DCS), and this closing row pairs with the
-                // parent: Whole-Machine Load = Hardware Power + Outside.
+
+                // Outside the Package & Other: Hardware Power's sibling (same
+                // level-2 indent), closing the list and pairing with the parent:
+                // Whole-Machine Load = Hardware Power + Outside.
                 if let outside = outsidePackageW {
                     childRow(
                         icon: "display",
@@ -501,16 +523,16 @@ struct TopAppsView: View {
 
     private var hardwareHelp: String {
         if monitor.rootPrecisionEnabled {
-            return String(localized: "A mixed-source total. CPU, GPU and ANE come from root powermetrics; DRAM, DCS and Other package items come from rootless IOReport (AppleCLPC, or Energy Model on older macOS). The two sources are sampled at slightly different moments. powermetrics reports no DRAM/DCS watts and no per-cluster E/P watts; clusters show frequency and active residency only. Missing items are left out of the total — nothing is filled with zeros.")
+            return String(localized: "Hardware Power is the parent: Hardware Power = Software Power (root estimate) + DRAM + DCS + Difference Power. A mixed-source total. CPU, GPU and ANE come from root powermetrics; DRAM, DCS and Other package items come from rootless IOReport (AppleCLPC, or Energy Model on older macOS). The two sources are sampled at slightly different moments. powermetrics reports no DRAM/DCS watts and no per-cluster E/P watts; clusters show frequency and active residency only. Missing items are left out of the total — nothing is filled with zeros.")
         }
-        return String(localized: "From IOReport energy counters: AppleCLPC on this Mac, Energy Model on older macOS. The SoC package total = CPU + GPU + ANE + DRAM + DCS + Other package items (Package minus the listed rails, derived). DRAM and DCS come from the same telemetry. No per-cluster E/P watts.")
+        return String(localized: "Hardware Power is the parent: Hardware Power = Software Power + Difference Power + the listed GPU, ANE, DRAM and DCS rails. From IOReport energy counters: AppleCLPC on this Mac, Energy Model on older macOS. The SoC package total = CPU + GPU + ANE + DRAM + DCS + Other package items (Package minus the listed rails, derived). DRAM and DCS come from the same telemetry. No per-cluster E/P watts.")
     }
 
     private var softwareHelp: String {
         guard monitor.rootPrecisionEnabled else {
-            return String(localized: "Measured in kernel: the sum of CPU energy for the current user's processes (no GPU). System and other users' processes cannot be read and are excluded. When the counters are unavailable it falls back to CPU share × whole-machine load and is labelled Estimated.")
+            return String(localized: "A child of Hardware Power. Measured in kernel: the sum of CPU energy for the current user's processes (no GPU). System and other users' processes cannot be read and are excluded. When the counters are unavailable it falls back to CPU share × whole-machine load and is labelled Estimated.")
         }
-        var text = String(localized: "With root mode on, Software Power = the estimated energy total of all root-visible processes. powermetrics gives each process an Energy Impact composite score (CPU time, GPU time and wakeups weighted) — a score, not watts. Each process's ≈W = its score ÷ the sum of all positive scores × hardware CPU + GPU + ANE total, covering system daemons, other users' processes and GPU activity. Only CPU + GPU + ANE is apportioned; DRAM/DCS are not. This is an estimate, not a kernel measurement;")
+        var text = String(localized: "A child of Hardware Power. With root mode on, Software Power = the estimated energy total of all root-visible processes. powermetrics gives each process an Energy Impact composite score (CPU time, GPU time and wakeups weighted) — a score, not watts. Each process's ≈W = its score ÷ the sum of all positive scores × hardware CPU + GPU + ANE total, covering system daemons, other users' processes and GPU activity. Only CPU + GPU + ANE is apportioned; DRAM/DCS are not. This is an estimate, not a kernel measurement;")
         if let measured = sampler.softwarePower, measured.source == .measured, let watts = measured.watts {
             text += " " + String(format: String(localized: "the kernel-measured current-user CPU energy ≈%.1f W (no GPU) is for reference only."), watts)
         } else {
@@ -521,9 +543,9 @@ struct TopAppsView: View {
 
     private var differenceHelp: String {
         if monitor.rootPrecisionEnabled {
-            return String(localized: "Difference = Hardware Power − Software Power (root estimate) − DRAM − DCS. CPU, GPU and ANE are already apportioned to processes by the estimate, and DRAM/DCS are listed and deducted. What remains is the unlisted package remainder (Other package items) plus sampling-window differences — usually small. The difference contains no DRAM/DCS and is not whole-machine loss; the gap between the whole machine and hardware is shown in Outside the Package & Other.")
+            return String(localized: "A child of Hardware Power. Difference = Hardware Power − Software Power (root estimate) − DRAM − DCS. CPU, GPU and ANE are already apportioned to processes by the estimate, and DRAM/DCS are listed and deducted. What remains is the unlisted package remainder (Other package items) plus sampling-window differences — usually small. The difference contains no DRAM/DCS and is not whole-machine loss; the gap between the whole machine and hardware is shown in Outside the Package & Other.")
         }
-        return String(localized: "Difference = Hardware Power − Software Power − the listed GPU, ANE, DRAM and DCS rails. What remains is the CPU portion not attributed to the current user's processes (kernel and system daemons, other users' processes, sampling-window differences), plus for CLPC the package remainder above the listed rails. Listed rails are not counted again.")
+        return String(localized: "A child of Hardware Power. Difference = Hardware Power − Software Power − the listed GPU, ANE, DRAM and DCS rails. What remains is the CPU portion not attributed to the current user's processes (kernel and system daemons, other users' processes, sampling-window differences), plus for CLPC the package remainder above the listed rails. Listed rails are not counted again.")
     }
 }
 
