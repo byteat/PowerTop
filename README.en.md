@@ -30,7 +30,7 @@ Off by default. You can enable it in Settings after one administrator authorizat
 
 ### Download (Recommended)
 
-Download `PowerTop.zip` from [v1.0.0](https://github.com/byteat/PowerTop/releases/tag/v1.0.0) ([direct download](https://github.com/byteat/PowerTop/releases/download/v1.0.0/PowerTop.zip)):
+Download the latest `PowerTop.zip` from [Releases](https://github.com/byteat/PowerTop/releases):
 
 1. Unzip the file.
 2. Drag `PowerTop.app` into `/Applications`.
@@ -58,9 +58,9 @@ open build/PowerTop.app
 
 ## Screenshots
 
-| **Main UI — Battery Discharging** | **Main UI — Power Adapter Connected** |
-|----------------------------------|---------------------------------------|
-| <a href="screenshot/popover-main-battery.png" target="_blank"><img src="screenshot/popover-main-battery.png" width="260" alt="Main popover on battery power"></a> | <a href="screenshot/popover-main-ac-charging.png" target="_blank"><img src="screenshot/popover-main-ac-charging.png" width="260" alt="Main popover with power adapter connected"></a> |
+| **Main UI** |
+|-------------|
+| <a href="screenshot/popover-main.png" target="_blank"><img src="screenshot/popover-main.png" width="260" alt="Main popover from a real Mac, with private details masked"></a> |
 
 | **Power Breakdown Panel** | **Settings Panel** |
 |----------------------------|--------------------|
@@ -70,7 +70,7 @@ open build/PowerTop.app
 |------------------------------------|--------------------------------------|
 | <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="Details hover panel: power and battery health"></a> | <a href="screenshot/panel-details-cells.png" target="_blank"><img src="screenshot/panel-details-cells.png" width="340" alt="Details hover panel: cell data and lifetime stats"></a> |
 
-Screenshots use sample data only. For release notes and newer versions, see [Releases](https://github.com/byteat/PowerTop/releases).
+Screenshots are taken from a real Mac running PowerTop; battery serial number, chip identifier and process names are masked. For release notes and newer versions, see [Releases](https://github.com/byteat/PowerTop/releases).
 
 ## License
 

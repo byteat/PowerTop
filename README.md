@@ -30,7 +30,7 @@
 
 ### 下载安装（推荐）
 
-从 [v1.0.0](https://github.com/byteat/PowerTop/releases/tag/v1.0.0) 下载 `PowerTop.zip`（[直接下载](https://github.com/byteat/PowerTop/releases/download/v1.0.0/PowerTop.zip)）：
+前往 [Releases](https://github.com/byteat/PowerTop/releases) 下载最新版本的 `PowerTop.zip`：
 
 1. 解压文件。
 2. 把 `PowerTop.app` 拖入「应用程序」文件夹。
@@ -58,9 +58,9 @@ open build/PowerTop.app
 
 ## 截图展示
 
-| **主界面 — 电池供电** | **主界面 — 外接电源** |
-|----------------------|----------------------|
-| <a href="screenshot/popover-main-battery.png" target="_blank"><img src="screenshot/popover-main-battery.png" width="260" alt="电池供电主界面"></a> | <a href="screenshot/popover-main-ac-charging.png" target="_blank"><img src="screenshot/popover-main-ac-charging.png" width="260" alt="外接电源主界面"></a> |
+| **主界面** |
+|------------|
+| <a href="screenshot/popover-main.png" target="_blank"><img src="screenshot/popover-main.png" width="260" alt="主界面（真实界面截图，隐私信息已打码）"></a> |
 
 | **功耗分项面板** | **设置面板** |
 |------------------|--------------|
@@ -70,7 +70,7 @@ open build/PowerTop.app
 |--------------------------|--------------------------|
 | <a href="screenshot/panel-details-power.png" target="_blank"><img src="screenshot/panel-details-power.png" width="340" alt="详细参数面板：功耗与电池健康"></a> | <a href="screenshot/panel-details-cells.png" target="_blank"><img src="screenshot/panel-details-cells.png" width="340" alt="详细参数面板：电芯数据与寿命统计"></a> |
 
-截图均使用示例数据。更新说明与后续版本见 [Releases](https://github.com/byteat/PowerTop/releases)。
+截图取自本机真实界面，序列号、设备信息与进程名已打码。更新说明与后续版本见 [Releases](https://github.com/byteat/PowerTop/releases)。
 
 ## 许可证
 
