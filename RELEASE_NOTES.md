@@ -2,6 +2,12 @@
 
 Mower · macOS 菜单栏电源与电池监控应用
 
+## v1.1.3
+
+| 中文 | English |
+| --- | --- |
+| 本地工程与 root helper 标识统一改为 Mower：源码目录改为 `Mower/`、入口改为 `MowerApp.swift`，helper 标签改为 `com.mower.powermetrics-helper`，系统支持目录改为 `/Library/Application Support/Mower`；已安装的旧 helper 会迁移到新路径。 | Unified local project and root helper identifiers under Mower: the source directory is now `Mower/`, the entry point is `MowerApp.swift`, the helper label is `com.mower.powermetrics-helper`, and the system support directory is `/Library/Application Support/Mower`; an existing old helper is migrated to the new paths. |
+
 ## v1.1.2
 
 | 中文 | English |

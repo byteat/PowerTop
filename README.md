@@ -5,7 +5,7 @@
 一款轻量 macOS 菜单栏应用，实时查看 MacBook 当前的耗电情况。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.2-blue" />
+  <img src="https://img.shields.io/badge/version-1.1.3-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />

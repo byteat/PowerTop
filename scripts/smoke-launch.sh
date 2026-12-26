@@ -7,15 +7,15 @@ APP="$ROOT/build/Mower.app"
 BIN="$APP/Contents/MacOS/Mower"
 
 cd "$ROOT"
-bash build.sh >/tmp/powertop-smoke-build.log 2>&1
+bash build.sh >/tmp/mower-smoke-build.log 2>&1
 
 killall Mower >/dev/null 2>&1 || true
 sleep 0.2
 
 set +e
-"$BIN" --smoke-launch >/tmp/powertop-smoke-launch.log 2>&1
+"$BIN" --smoke-launch >/tmp/mower-smoke-launch.log 2>&1
 status=$?
 set -e
 
-cat /tmp/powertop-smoke-launch.log >&2 || true
+cat /tmp/mower-smoke-launch.log >&2 || true
 exit "$status"

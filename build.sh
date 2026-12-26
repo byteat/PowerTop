@@ -25,31 +25,31 @@ mkdir -p "$BUILD_DIR"
 # Compile Swift sources
 echo "Compiling..."
 SWIFT_FILES=(
-    "$PROJECT_DIR/PowerTop/Utilities/AppInfo.swift"
-    "$PROJECT_DIR/PowerTop/Utilities/IOKitHelpers.swift"
-    "$PROJECT_DIR/PowerTop/Utilities/BatteryTimeEstimator.swift"
-    "$PROJECT_DIR/PowerTop/Utilities/BatteryChargeLimit.swift"
-    "$PROJECT_DIR/PowerTop/Utilities/TemperatureUnits.swift"
-    "$PROJECT_DIR/PowerTop/Utilities/LowPowerMode.swift"
-    "$PROJECT_DIR/PowerTop/Utilities/SystemBatteryHealth.swift"
-    "$PROJECT_DIR/PowerTop/Utilities/ProcessPowerSampler.swift"
-    "$PROJECT_DIR/PowerTop/Services/HardwarePowerSampler.swift"
-    "$PROJECT_DIR/PowerTop/Services/RootPowermetrics.swift"
-    "$PROJECT_DIR/PowerTop/Utilities/HoverPanelController.swift"
-  "$PROJECT_DIR/PowerTop/Utilities/HelpTooltipController.swift"
-    "$PROJECT_DIR/PowerTop/Models/PowerConnectionPhase.swift"
-    "$PROJECT_DIR/PowerTop/Models/PowerData.swift"
-    "$PROJECT_DIR/PowerTop/Services/PowerMonitor.swift"
-    "$PROJECT_DIR/PowerTop/Views/CenterAlignedSymbol.swift"
-    "$PROJECT_DIR/PowerTop/Views/PowerRowView.swift"
-    "$PROJECT_DIR/PowerTop/Views/MetricBar.swift"
-    "$PROJECT_DIR/PowerTop/Views/MenuBarLabelView.swift"
-    "$PROJECT_DIR/PowerTop/Views/PopoverView.swift"
-    "$PROJECT_DIR/PowerTop/Views/DetailWindowView.swift"
-    "$PROJECT_DIR/PowerTop/Views/TopAppsView.swift"
-    "$PROJECT_DIR/PowerTop/Views/SettingsView.swift"
-    "$PROJECT_DIR/PowerTop/StatusItemController.swift"
-    "$PROJECT_DIR/PowerTop/PowerTopApp.swift"
+    "$PROJECT_DIR/Mower/Utilities/AppInfo.swift"
+    "$PROJECT_DIR/Mower/Utilities/IOKitHelpers.swift"
+    "$PROJECT_DIR/Mower/Utilities/BatteryTimeEstimator.swift"
+    "$PROJECT_DIR/Mower/Utilities/BatteryChargeLimit.swift"
+    "$PROJECT_DIR/Mower/Utilities/TemperatureUnits.swift"
+    "$PROJECT_DIR/Mower/Utilities/LowPowerMode.swift"
+    "$PROJECT_DIR/Mower/Utilities/SystemBatteryHealth.swift"
+    "$PROJECT_DIR/Mower/Utilities/ProcessPowerSampler.swift"
+    "$PROJECT_DIR/Mower/Services/HardwarePowerSampler.swift"
+    "$PROJECT_DIR/Mower/Services/RootPowermetrics.swift"
+    "$PROJECT_DIR/Mower/Utilities/HoverPanelController.swift"
+  "$PROJECT_DIR/Mower/Utilities/HelpTooltipController.swift"
+    "$PROJECT_DIR/Mower/Models/PowerConnectionPhase.swift"
+    "$PROJECT_DIR/Mower/Models/PowerData.swift"
+    "$PROJECT_DIR/Mower/Services/PowerMonitor.swift"
+    "$PROJECT_DIR/Mower/Views/CenterAlignedSymbol.swift"
+    "$PROJECT_DIR/Mower/Views/PowerRowView.swift"
+    "$PROJECT_DIR/Mower/Views/MetricBar.swift"
+    "$PROJECT_DIR/Mower/Views/MenuBarLabelView.swift"
+    "$PROJECT_DIR/Mower/Views/PopoverView.swift"
+    "$PROJECT_DIR/Mower/Views/DetailWindowView.swift"
+    "$PROJECT_DIR/Mower/Views/TopAppsView.swift"
+    "$PROJECT_DIR/Mower/Views/SettingsView.swift"
+    "$PROJECT_DIR/Mower/StatusItemController.swift"
+    "$PROJECT_DIR/Mower/MowerApp.swift"
 )
 
 "$SWIFTC" \
@@ -74,15 +74,15 @@ mkdir -p "$APP_BUNDLE/Contents/Resources"
 mv "$BUILD_DIR/$APP_NAME" "$EXECUTABLE"
 
 # Copy Info.plist
-cp "$PROJECT_DIR/PowerTop/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
+cp "$PROJECT_DIR/Mower/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 
 # Copy Assets
-cp -R "$PROJECT_DIR/PowerTop/Assets.xcassets" "$APP_BUNDLE/Contents/Resources/Assets.xcassets"
+cp -R "$PROJECT_DIR/Mower/Assets.xcassets" "$APP_BUNDLE/Contents/Resources/Assets.xcassets"
 
 # Compile app icon using iconutil
 ICONSET_DIR=$(mktemp -d)/AppIcon.iconset
 mkdir -p "$ICONSET_DIR"
-ICONSET_SRC="$PROJECT_DIR/PowerTop/Assets.xcassets/AppIcon.appiconset"
+ICONSET_SRC="$PROJECT_DIR/Mower/Assets.xcassets/AppIcon.appiconset"
 for f in icon_16x16.png icon_16x16@2x.png icon_32x32.png icon_32x32@2x.png \
          icon_128x128.png icon_128x128@2x.png icon_256x256.png icon_256x256@2x.png \
          icon_512x512.png icon_512x512@2x.png; do
@@ -93,9 +93,9 @@ rm -rf "$ICONSET_DIR"
 
 # Copy localization resources
 for lproj in en.lproj zh-Hans.lproj; do
-    if [ -d "$PROJECT_DIR/PowerTop/$lproj" ]; then
+    if [ -d "$PROJECT_DIR/Mower/$lproj" ]; then
         mkdir -p "$APP_BUNDLE/Contents/Resources/$lproj"
-        cp "$PROJECT_DIR/PowerTop/$lproj/"*.strings "$APP_BUNDLE/Contents/Resources/$lproj/" 2>/dev/null || true
+        cp "$PROJECT_DIR/Mower/$lproj/"*.strings "$APP_BUNDLE/Contents/Resources/$lproj/" 2>/dev/null || true
     fi
 done
 

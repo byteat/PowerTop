@@ -220,7 +220,7 @@ final class PowerMonitor {
 
     func stop() {
         timeEstimator.reset()
-        // Stop the root helper loop when PowerTop quits: launchd watches this
+        // Stop the root helper loop when Mower quits: launchd watches this
         // user-owned flag; the daemon itself stays installed for next launch.
         if rootPrecisionEnabled {
             RootPrecisionSupport.deactivateFlag()
