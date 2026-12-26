@@ -765,16 +765,74 @@ enum PowerAttribution {
         return max(0, difference)
     }
 
-    /// Outside the Package & Other = Whole-Machine Load − Hardware Power,
-    /// clamped at 0. Root on: hardware total is the mixed-source total (root
+    /// Rounding/sampling tolerance for comparing battery-side system telemetry
+    /// with the independently measured hardware total. A negative gap within
+    /// this tolerance is shown as 0.0 W; a larger negative gap means the
+    /// battery-side telemetry is lagging and the remainder is unknown.
+    static let outsidePackageToleranceW: Double = 0.05
+
+    /// State of Outside the Package & Other = Whole-Machine Load − Hardware Power.
+    enum OutsidePackageState: Equatable {
+        /// No usable whole-machine or hardware figure: the row is hidden.
+        case unavailable
+        /// A non-negative Outside figure (including 0.0 within tolerance).
+        case measured(Double)
+        /// Battery-side telemetry is below the hardware measurement by more
+        /// than the rounding tolerance (it has not refreshed yet). The row
+        /// stays visible with "—" instead of a fake 0.0 W.
+        case telemetryLag
+    }
+
+    /// Whole-machine load shown in the UI. Battery-side `SystemLoad` can stay
+    /// stale for tens of seconds while IOReport hardware counters refresh
+    /// every second. When the measured hardware total is above the battery-side
+    /// value, use the hardware measurement as a lower bound:
+    /// `max(systemPowerW, hardware.totalW)`. Normal readings
+    /// (system >= hardware) are returned unchanged; missing or non-finite
+    /// hardware falls back to the battery-side value.
+    static func wholeMachineLoadW(systemPowerW: Double, hardware: HardwarePowerReading?) -> Double {
+        if let total = hardware?.totalW, total.isFinite {
+            guard systemPowerW.isFinite else { return total }
+            return max(systemPowerW, total)
+        }
+        return systemPowerW
+    }
+
+    /// True when `wholeMachineLoadW` had to use the hardware measurement as
+    /// its lower bound (battery-side telemetry is below hardware power).
+    static func isUsingHardwareFloor(systemPowerW: Double, hardware: HardwarePowerReading?) -> Bool {
+        guard systemPowerW.isFinite, let total = hardware?.totalW, total.isFinite else { return false }
+        return total > systemPowerW
+    }
+
+    /// Classifies Outside the Package & Other = Whole-Machine Load − Hardware
+    /// Power using the battery-side telemetry before the hardware floor is
+    /// applied. Root on: hardware total is the mixed-source total (root
     /// CPU + GPU + ANE + rootless DRAM + DCS + rootless-derived other package
-    /// items). Root off: the CLPC package or Energy Model sum. nil when either
-    /// side is missing or not finite, so the row is hidden rather than showing
-    /// a fake value; never negative.
-    static func outsidePackageW(systemPowerW: Double, hardware: HardwarePowerReading?) -> Double? {
-        guard systemPowerW.isFinite, let hardware, let total = hardware.totalW, total.isFinite else { return nil }
+    /// items). Root off: the CLPC package or Energy Model sum.
+    ///
+    /// A gap below `-outsidePackageToleranceW` means the two sources disagree
+    /// beyond rounding and the battery-side telemetry is lagging: the row must
+    /// show "—" instead of clamping the unknown remainder to a fake 0.0 W.
+    /// Missing or non-finite inputs are `.unavailable` so the row stays hidden.
+    static func outsidePackageState(systemPowerW: Double, hardware: HardwarePowerReading?) -> OutsidePackageState {
+        guard systemPowerW.isFinite, let hardware, let total = hardware.totalW, total.isFinite else { return .unavailable }
         let gap = systemPowerW - total
-        return gap.isFinite ? max(0, gap) : nil
+        guard gap.isFinite else { return .unavailable }
+        // Tiny epsilon so an exact -0.05 W boundary (which can land at
+        // -0.05000000000000071 in binary floating point) stays within tolerance.
+        if gap < -outsidePackageToleranceW - 1e-9 { return .telemetryLag }
+        return .measured(max(0, gap))
+    }
+
+    /// Numeric accessor for callers that only need a measured figure. Returns
+    /// nil for unavailable and lagging telemetry; the UI must use
+    /// `outsidePackageState` so a lagging row can stay visible with "—".
+    static func outsidePackageW(systemPowerW: Double, hardware: HardwarePowerReading?) -> Double? {
+        if case .measured(let value) = outsidePackageState(systemPowerW: systemPowerW, hardware: hardware) {
+            return value
+        }
+        return nil
     }
 
     /// AppleCLPC only: the package counter minus the five listed rails

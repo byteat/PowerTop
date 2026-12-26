@@ -5,7 +5,7 @@
 一款轻量 macOS 菜单栏应用，实时查看 MacBook 当前的耗电情况。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.0-blue" />
+  <img src="https://img.shields.io/badge/version-1.1.1-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -15,7 +15,7 @@
 
 - **实时功率一眼可见** — 可选在菜单栏显示瓦数与电量百分比；每秒刷新，插拔电源立即更新。
 - **供电与功耗流向** — 一眼看清当前由充电器、电池还是两者同时供电，以及适配器输入、电池充电或放电功率与整机总负载。
-- **功耗分项查看** — 整机负载拆分为硬件功耗、软件功耗、差值功耗与封装外各项。
+- **功耗分项查看** — 整机负载拆分为硬件功耗、软件功耗、差值功耗与封装外各项；电池侧遥测滞后、低于硬件实测时，整机负载暂以硬件实测为下界，封装外及其他显示「—」而不是 0.0，差值功耗仍为硬件 − 软件。
 - **进程功耗排行** — 查看最耗电的进程及其估算功率。
 - **充电器与电池信息** — 充电器功率与负载率、电量、健康度、温度、循环次数、充电上限，以及预计剩余或充满时间。
 - **电量与健康度着色** — 电量低于 50%、健康度低于 80% 时，进度条、图标与百分比数字显示橙色；达到阈值显示绿色。

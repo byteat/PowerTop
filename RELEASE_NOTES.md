@@ -2,6 +2,12 @@
 
 Mower · macOS 菜单栏电源与电池监控应用
 
+## v1.1.1
+
+| 中文 | English |
+| --- | --- |
+| 修正非 root 模式下整机负载低于硬件实测时「封装外及其他」被误显示为 0.0 的问题：整机负载暂以硬件实测为下界，电池侧遥测不一致时「封装外及其他」显示「—」并标注遥测滞后；差值功耗口径不变（硬件 − 软件）。 | Fixed Outside the Package & Other being shown as 0.0 W when whole-machine load was below measured hardware power in non-root mode: whole-machine load now uses the hardware measurement as a lower bound, and Outside the Package & Other shows — with a battery-side telemetry lag note when readings disagree; Difference Power is unchanged (Hardware − Software). |
+
 ## v1.1.0
 
 | 中文 | English |

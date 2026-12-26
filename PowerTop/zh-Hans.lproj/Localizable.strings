@@ -238,3 +238,9 @@
 "Cell Charging Voltage" = "电芯充电电压";
 "Charging Current" = "充电电流";
 "Max Charging Voltage Limit" = "最大充电电压限制";
+
+// v1.1.1 - 电池侧遥测低于硬件实测时，整机负载以硬件实测为下界，封装外及其他显示 — 而非假 0.0
+"Hardware-measured lower bound · battery-side telemetry lagging" = "硬件实测下界 · 电池侧遥测滞后";
+"Battery-side telemetry lagging · cannot split yet (not 0.0)" = "电池侧遥测滞后 · 暂无法拆分（不记为 0.0）";
+"Battery-side telemetry is currently below the measured hardware power, so Whole-Machine Load temporarily uses the hardware measurement as a lower bound (max of battery-side telemetry and Hardware Power). Hardware Power = Software Power + Difference Power. Outside the Package & Other cannot be split while battery-side telemetry lags below hardware and is shown as —; it returns to Whole-Machine Load − Hardware Power once telemetry updates." = "电池侧遥测当前低于硬件实测，因此整机负载暂以硬件实测作为下界（取电池侧遥测与硬件功耗的较大值）。硬件功耗 = 软件功耗 + 差值功耗。电池侧遥测滞后期间封装外及其他无法拆分，显示为「—」；待遥测更新后恢复为 整机负载 − 硬件功耗。";
+"Battery-side telemetry is currently below the measured hardware power, which means it has not refreshed yet. Whole-Machine Load temporarily uses the hardware measurement as a lower bound, so Outside the Package & Other cannot be split yet and is shown as — instead of a fake 0.0 W. It returns to Whole-Machine Load − Hardware Power once battery-side telemetry updates." = "电池侧遥测当前低于硬件实测，说明它尚未刷新。整机负载暂以硬件实测作为下界，因此封装外及其他暂时无法拆分，显示为「—」而不是伪造的 0.0 W。待电池侧遥测更新后恢复为 整机负载 − 硬件功耗。";

@@ -60,13 +60,21 @@ struct TopAppsView: View {
         PowerAttribution.differenceW(hardware: hardware, software: software)
     }
 
-    /// Outside the Package & Other = Whole-Machine Load − Hardware Power,
-    /// clamped at 0. Hidden when either side is missing or not finite so no
-    /// fake value is ever shown. In root mode the hardware total is the
-    /// mixed-source total (root CPU + GPU + ANE + rootless DRAM + DCS + other
-    /// package items); with root off it is the CLPC package or Energy Model sum.
-    private var outsidePackageW: Double? {
-        PowerAttribution.outsidePackageW(systemPowerW: monitor.currentData.systemPowerW, hardware: hardware)
+    /// Whole-machine load with the measured hardware total as a lower bound
+    /// when battery-side telemetry is lagging below it.
+    private var wholeMachineLoadW: Double {
+        PowerAttribution.wholeMachineLoadW(systemPowerW: monitor.currentData.systemPowerW, hardware: hardware)
+    }
+
+    private var usesHardwareFloor: Bool {
+        PowerAttribution.isUsingHardwareFloor(systemPowerW: monitor.currentData.systemPowerW, hardware: hardware)
+    }
+
+    /// Outside the Package & Other = Whole-Machine Load − Hardware Power.
+    /// `.unavailable` hides the row (no hardware or no whole-machine figure);
+    /// `.telemetryLag` keeps it visible with "—" rather than a fake 0.0 W.
+    private var outsidePackageState: PowerAttribution.OutsidePackageState {
+        PowerAttribution.outsidePackageState(systemPowerW: monitor.currentData.systemPowerW, hardware: hardware)
     }
 
     var body: some View {
@@ -159,16 +167,7 @@ struct TopAppsView: View {
                 // Outside the Package & Other: Hardware Power's sibling (same
                 // level-2 indent), closing the list and pairing with the parent:
                 // Whole-Machine Load = Hardware Power + Outside.
-                if let outside = outsidePackageW {
-                    childRow(
-                        icon: "display",
-                        accent: .outside,
-                        label: String(localized: "Outside the Package & Other"),
-                        value: String(format: "%.1f W", outside),
-                        note: String(localized: "Whole machine − hardware · display, backlight, storage, peripherals etc. combined, not itemised"),
-                        help: outsideHelp
-                    )
-                }
+                outsidePackageRow
             }
             .padding(.leading, 16)
             .padding(.top, 8)
@@ -195,19 +194,47 @@ struct TopAppsView: View {
                     .lineLimit(1)
                 HelpBadge(text: wholeMachineLoadHelp)
                 Spacer(minLength: 8)
-                Text(String(format: "%.1f W", monitor.currentData.systemPowerW))
+                Text(String(format: "%.1f W", wholeMachineLoadW))
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(PowerAccent.system.tint)
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(1)
             }
-            Text(String(localized: "Battery-side telemetry · whole-machine draw"))
+            Text(usesHardwareFloor
+                 ? String(localized: "Hardware-measured lower bound · battery-side telemetry lagging")
+                 : String(localized: "Battery-side telemetry · whole-machine draw"))
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 24)
+        }
+    }
+
+    @ViewBuilder
+    private var outsidePackageRow: some View {
+        switch outsidePackageState {
+        case .measured(let outside):
+            childRow(
+                icon: "display",
+                accent: .outside,
+                label: String(localized: "Outside the Package & Other"),
+                value: String(format: "%.1f W", outside),
+                note: String(localized: "Whole machine − hardware · display, backlight, storage, peripherals etc. combined, not itemised"),
+                help: outsideHelp
+            )
+        case .telemetryLag:
+            childRow(
+                icon: "display",
+                accent: .outside,
+                label: String(localized: "Outside the Package & Other"),
+                value: String(localized: "—"),
+                note: String(localized: "Battery-side telemetry lagging · cannot split yet (not 0.0)"),
+                help: outsideLagHelp
+            )
+        case .unavailable:
+            EmptyView()
         }
     }
 
@@ -556,11 +583,18 @@ struct TopAppsView: View {
     // MARK: - Full explanations (custom hover tooltips on the title badges)
 
     private var wholeMachineLoadHelp: String {
-        String(localized: "Battery-side telemetry of the whole machine's draw. Whole-Machine Load = Hardware Power + Outside the Package & Other. Outside the Package & Other covers display, keyboard backlight, storage, peripherals, Wi-Fi, board and power-conversion losses etc. It is not measured item by item and cannot be split.")
+        if usesHardwareFloor {
+            return String(localized: "Battery-side telemetry is currently below the measured hardware power, so Whole-Machine Load temporarily uses the hardware measurement as a lower bound (max of battery-side telemetry and Hardware Power). Hardware Power = Software Power + Difference Power. Outside the Package & Other cannot be split while battery-side telemetry lags below hardware and is shown as —; it returns to Whole-Machine Load − Hardware Power once telemetry updates.")
+        }
+        return String(localized: "Battery-side telemetry of the whole machine's draw. Whole-Machine Load = Hardware Power + Outside the Package & Other. Outside the Package & Other covers display, keyboard backlight, storage, peripherals, Wi-Fi, board and power-conversion losses etc. It is not measured item by item and cannot be split.")
     }
 
     private var outsideHelp: String {
         String(localized: "Outside the Package & Other = Whole-Machine Load − Hardware Power. It is the combined total of display, keyboard backlight, storage, peripherals, Wi-Fi, board and power-conversion losses etc. — not measured item by item and cannot be split. It is not part of SoC package hardware power, and it is not lost power.")
+    }
+
+    private var outsideLagHelp: String {
+        String(localized: "Battery-side telemetry is currently below the measured hardware power, which means it has not refreshed yet. Whole-Machine Load temporarily uses the hardware measurement as a lower bound, so Outside the Package & Other cannot be split yet and is shown as — instead of a fake 0.0 W. It returns to Whole-Machine Load − Hardware Power once battery-side telemetry updates.")
     }
 
     private var hardwareHelp: String {

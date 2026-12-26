@@ -5,7 +5,7 @@
 A lightweight macOS menu bar app that shows how much power your MacBook is using in real time.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.0-blue" />
+  <img src="https://img.shields.io/badge/version-1.1.1-blue" />
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-blue" />
   <img src="https://img.shields.io/badge/architecture-Apple%20Silicon-green" />
   <img src="https://img.shields.io/badge/license-MIT-orange" />
@@ -15,7 +15,7 @@ A lightweight macOS menu bar app that shows how much power your MacBook is using
 
 - **Live power at a glance** — Optional menu bar wattage and battery percentage; readings refresh every second and update as soon as you plug or unplug.
 - **Power flow and totals** — See whether power comes from the charger, the battery, or both at once, plus AC input, battery charge or discharge rate, and total system load.
-- **Power breakdown** — Whole-machine load with hardware, software, difference, and outside-package items.
+- **Power breakdown** — Whole-machine load with hardware, software, difference, and outside-package items. When battery-side telemetry lags below measured hardware power, whole-machine load uses the hardware measurement as a lower bound and Outside the Package & Other shows — rather than 0.0; Difference Power remains Hardware − Software.
 - **Per-process power** — Top power-consuming processes with their estimated wattage.
 - **Charger and battery details** — Charger wattage and load rate, charge level, health, temperature, cycle count, charge limit, and estimated time to empty or full.
 - **Battery level and health colours** — Below 50% battery level or below 80% health, the bar, icon and percentage turn orange; at or above the threshold they are green.
