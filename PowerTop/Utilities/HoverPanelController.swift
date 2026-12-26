@@ -33,6 +33,10 @@ final class HoverPanelController: ObservableObject {
     /// bottom edge; it is not re-read while the pointer moves into the panel.
     private var hoverAnchorY: CGFloat?
 
+    /// Screen frame of the currently shown hover panel. The explanation
+    /// tooltip reads it so it can sit beside the panel instead of covering it.
+    var panelFrame: NSRect? { panel?.frame }
+
     // Compact width shared by all three panels so none has empty side space.
     // Height stays content-driven (see position(nextTo:)); only width is fixed.
     fileprivate static func width(for _: HoverPanelContent) -> CGFloat {

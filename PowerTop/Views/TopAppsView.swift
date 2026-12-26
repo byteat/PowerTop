@@ -51,6 +51,14 @@ struct TopAppsView: View {
         PowerAttribution.differenceW(hardware: hardware, software: software)
     }
 
+    /// Outside the Package & Other = Whole-Machine Load − Hardware Power,
+    /// clamped at 0. Hidden when either side is missing or not finite so no
+    /// fake value is ever shown. In root mode the hardware total is CPU + GPU +
+    /// ANE (combined); with root off it is the CLPC package or Energy Model sum.
+    private var outsidePackageW: Double? {
+        PowerAttribution.outsidePackageW(systemPowerW: monitor.currentData.systemPowerW, hardware: hardware)
+    }
+
     var body: some View {
         panelContent
             .focusEffectDisabled()
@@ -85,6 +93,16 @@ struct TopAppsView: View {
                         hardwareDetails(hardware)
                     }
                 }
+                if let outside = outsidePackageW {
+                    childRow(
+                        icon: "display",
+                        accent: .outside,
+                        label: String(localized: "Outside the Package & Other"),
+                        value: String(format: "%.1f W", outside),
+                        note: String(localized: "Whole − hardware · display, backlight, storage, peripherals, board losses etc. combined, not itemised"),
+                        help: outsideHelp
+                    )
+                }
                 if let software {
                     VStack(alignment: .leading, spacing: 5) {
                         softwareChild(software)
@@ -106,7 +124,7 @@ struct TopAppsView: View {
                         label: String(localized: "Difference Power"),
                         value: String(format: "%.1f W", difference),
                         note: monitor.rootPrecisionEnabled
-                            ? String(localized: "Hardware − Software (all-process root estimate)")
+                            ? String(localized: "Hardware − Software (root all-process estimate)\nnear 0 is expected")
                             : String(localized: "Hardware − Software − listed GPU/ANE/DRAM/DCS rails"),
                         help: differenceHelp
                     )
@@ -198,14 +216,20 @@ struct TopAppsView: View {
         case .energyModel:
             return String(localized: "IOReport Energy Model measured · SoC package (older macOS)")
         case .powermetricsRoot:
-            return String(localized: "root measured · powermetrics (experimental)")
+            return String(localized: "root measured · powermetrics (experimental)\ntotal = CPU+GPU+ANE, excludes DRAM/DCS")
         }
     }
 
     @ViewBuilder
     private func hardwareDetails(_ hardware: HardwarePowerReading) -> some View {
         // Compact secondary list aligned with the child label text (18 pt from
-        // the child's left edge); values share the child's right edge.
+        // the child's left edge); values share the child's right edge. Only
+        // watts live in this column: CPU / GPU / ANE (plus E/P rails when the
+        // Energy Model exposes them), DRAM / DCS, other package items. Root
+        // mode shows DRAM / DCS as a separate rootless group that is not part
+        // of the root total, and moves cluster frequency / residency into a
+        // 10 pt tertiary footnote after all watt rows.
+        let rootMode = hardware.source == .powermetricsRoot
         VStack(alignment: .leading, spacing: 0) {
             if let cpu = hardware.cpuW {
                 railRow("CPU", cpu)
@@ -219,24 +243,32 @@ struct TopAppsView: View {
             if let gpu = hardware.gpuW { railRow("GPU", gpu) }
             if let ane = hardware.aneW { railRow("ANE", ane) }
 
-            // Root mode: cluster frequency / active residency from powermetrics
-            // (it publishes no per-cluster E/P watts on this Mac).
-            if hardware.source == .powermetricsRoot, let root = monitor.rootReading, !root.clusters.isEmpty {
-                ForEach(root.clusters) { cluster in
-                    infoRow(cluster.name, clusterValue(cluster))
+            if rootMode {
+                // DRAM / DCS always come from rootless telemetry. In root mode
+                // they sit in their own labelled group so they are not misread
+                // as part of the root total (CPU + GPU + ANE).
+                if let rootless = monitor.hardwarePower, rootless.source != .powermetricsRoot,
+                   rootless.dramW != nil || rootless.dcsW != nil {
+                    Text(String(localized: "Rootless telemetry · not included in the root total"))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 5)
+                        .padding(.bottom, 1)
+                    if let dram = rootless.dramW {
+                        railRow(String(localized: "DRAM (rootless telemetry)"), dram)
+                    }
+                    if let dcs = rootless.dcsW {
+                        railRow(String(localized: "DCS (rootless telemetry)"), dcs)
+                    }
                 }
-            }
-
-            // DRAM / DCS always come from rootless telemetry (IOReport AppleCLPC
-            // or Energy Model) and are labelled as such in both modes. In root
-            // mode the powermetrics Hardware Power total is CPU + GPU + ANE and
-            // excludes these two rows (the tooltip says so).
-            let rootless: HardwarePowerReading? = hardware.source == .powermetricsRoot ? monitor.hardwarePower : hardware
-            if let rootless, rootless.source != .powermetricsRoot {
-                if let dram = rootless.dramW {
+            } else {
+                // Root off: DRAM / DCS are part of the hardware total and keep
+                // the normal rail style with their rootless-telemetry label.
+                if let dram = hardware.dramW {
                     railRow(String(localized: "DRAM (rootless telemetry)"), dram)
                 }
-                if let dcs = rootless.dcsW {
+                if let dcs = hardware.dcsW {
                     railRow(String(localized: "DCS (rootless telemetry)"), dcs)
                 }
             }
@@ -246,6 +278,15 @@ struct TopAppsView: View {
             // Model never show it (no package counter / different basis).
             if let residual = PowerAttribution.packageResidualW(hardware) {
                 railRow(String(localized: "Other package items (Package − rails, derived)"), residual)
+            }
+
+            // Root mode: cluster frequency / active residency from powermetrics
+            // (it publishes no per-cluster E/P watts on this Mac). Kept out of
+            // the watt column as a compact 10 pt tertiary footnote; clusters
+            // wrap between whole items, never inside "1642 MHz·17%".
+            if rootMode, let root = monitor.rootReading, !root.clusters.isEmpty {
+                ClusterFootnote(items: clusterItems(root.clusters))
+                    .padding(.top, 5)
             }
         }
         .padding(.leading, 18)
@@ -268,28 +309,24 @@ struct TopAppsView: View {
         .padding(.vertical, 2)
     }
 
-    private func infoRow(_ name: String, _ value: String) -> some View {
-        HStack(spacing: 8) {
-            Text(name)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: 6)
-            Text(value)
-                .font(.system(size: 11))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(1)
+    /// Per-cluster footnote tokens, e.g. ["E 1848 MHz·82% ·", "P0 2718 MHz·65% ·", "P1 1642 MHz·17%"].
+    /// The separator trails its cluster so a wrap never starts a line with "·".
+    private func clusterItems(_ clusters: [RootClusterInfo]) -> [String] {
+        let raw = clusters.map { cluster -> String in
+            var name = cluster.name
+            if name.hasSuffix("-Cluster") { name = String(name.dropLast("-Cluster".count)) }
+            var item = name
+            if let freq = cluster.freqMHz { item += String(format: " %.0f MHz", freq) }
+            if let active = cluster.activeRatio {
+                item += cluster.freqMHz != nil
+                    ? String(format: "·%.0f%%", active * 100)
+                    : String(format: " %.0f%%", active * 100)
+            }
+            return item
         }
-        .padding(.vertical, 2)
-    }
-
-    private func clusterValue(_ cluster: RootClusterInfo) -> String {
-        var parts: [String] = []
-        if let freq = cluster.freqMHz { parts.append(String(format: "%.0f MHz", freq)) }
-        if let active = cluster.activeRatio { parts.append(String(format: String(localized: "%.0f%% active"), active * 100)) }
-        return parts.isEmpty ? "—" : parts.joined(separator: " · ")
+        return raw.enumerated().map { index, item in
+            index < raw.count - 1 ? item + " ·" : item
+        }
     }
 
     @ViewBuilder
@@ -440,7 +477,11 @@ struct TopAppsView: View {
     // MARK: - Full explanations (custom hover tooltips on the title badges)
 
     private var wholeMachineLoadHelp: String {
-        String(localized: "Battery-side telemetry of the whole machine. Outside the package and other (Whole-Machine Load − Hardware Power) = combined total of display, keyboard backlight, storage, peripherals, board and power-conversion losses etc. — not measured item by item and cannot be split.")
+        String(localized: "Battery-side telemetry of the whole machine. Whole-Machine Load = Hardware Power + Outside the Package & Other; the latter (display, keyboard backlight, storage, peripherals, Wi-Fi, board and power-conversion losses etc.) is not measured item by item and cannot be split.")
+    }
+
+    private var outsideHelp: String {
+        String(localized: "Outside the Package & Other = Whole-Machine Load − Hardware Power: combined total of display, keyboard backlight, storage, peripherals, Wi-Fi, board and power-conversion losses etc. — not measured item by item and cannot be split. It is not part of Hardware Power and is not lost power.")
     }
 
     private var hardwareHelp: String {
@@ -462,9 +503,92 @@ struct TopAppsView: View {
 
     private var differenceHelp: String {
         if monitor.rootPrecisionEnabled {
-            return String(localized: "Root mode: Difference = Hardware Power − Software Power only. Software Power is already the all-process estimate total apportioned over CPU + GPU + ANE, so GPU/ANE are not deducted again (that would double-count); rootless DRAM/DCS are not part of the root hardware total and are not deducted. The result is normally near 0, leaving only rounding or sampling-window differences between the estimate total and the hardware total.")
+            return String(localized: "Root mode: Hardware Power = Software Power (root all-process estimate) + Difference Power; Difference = Hardware Power − Software Power only. Software Power is the estimate total apportioned across all root-visible processes over CPU + GPU + ANE, so GPU/ANE are not deducted again and the result is normally near 0 — that is expected. Near 0 only means the root estimate apportions all SoC compute power to processes; it does not mean the whole machine has no losses. The gap between Whole-Machine Load and Hardware Power is shown separately in Outside the Package & Other.")
         }
-        return String(localized: "Difference = Hardware Power − Software Power − the listed GPU / ANE / DRAM / DCS rails present in the hardware total. Only the CPU portion not attributed to the current user's processes (kernel/system daemons, other users' processes, sampling-window differences) plus, for CLPC, the unlisted remainder of Package above the listed rails. DRAM/DCS/GPU/ANE are listed separately and not counted again.")
+        return String(localized: "Root off: Hardware Power = Software Power + Difference Power + the listed non-CPU rails (GPU / ANE / DRAM / DCS present in the hardware total). Difference = Hardware Power − Software Power − those rails; only the CPU portion not attributed to the current user's processes plus, for CLPC, the package remainder above the listed rails. DRAM/DCS/GPU/ANE are listed separately and not counted again.")
+    }
+}
+
+/// 10 pt tertiary footnote listing root-mode CPU clusters, e.g.
+/// "Clusters E 1848 MHz·82% · P0 2718 MHz·65% · P1 1642 MHz·17%".
+/// Tokens wrap between whole clusters (never inside "1642 MHz·17%"), so the
+/// reader always sees each cluster's frequency and active share together.
+private struct ClusterFootnote: View {
+    let items: [String]
+
+    var body: some View {
+        FootnoteFlowLayout(horizontalSpacing: 4, verticalSpacing: 2) {
+            Text(String(localized: "Clusters"))
+                .font(.system(size: 10))
+                .foregroundStyle(.tertiary)
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                Text(item)
+                    .font(.system(size: 10))
+                    .monospacedDigit()
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Minimal wrapping layout: places children left to right and moves to a new
+/// line when the next child would exceed the proposed width.
+private struct FootnoteFlowLayout: Layout {
+    let horizontalSpacing: CGFloat
+    let verticalSpacing: CGFloat
+
+    private struct Line {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func lines(for sizes: [CGSize], maxWidth: CGFloat) -> [Line] {
+        var result: [Line] = []
+        var current = Line()
+        for (index, size) in sizes.enumerated() {
+            let needed = current.indices.isEmpty ? size.width : current.width + horizontalSpacing + size.width
+            if !current.indices.isEmpty, needed > maxWidth {
+                result.append(current)
+                current = Line(indices: [index], width: size.width, height: size.height)
+            } else {
+                current.indices.append(index)
+                current.width = needed
+                current.height = max(current.height, size.height)
+            }
+        }
+        if !current.indices.isEmpty { result.append(current) }
+        return result
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let wrapped = lines(for: sizes, maxWidth: maxWidth)
+        let width = wrapped.map(\.width).max() ?? 0
+        let height = wrapped.reduce(0) { $0 + $1.height } + verticalSpacing * CGFloat(max(0, wrapped.count - 1))
+        return CGSize(width: min(width, maxWidth == .infinity ? width : maxWidth), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let wrapped = lines(for: sizes, maxWidth: bounds.width)
+        var y = bounds.minY
+        for line in wrapped {
+            var x = bounds.minX
+            for index in line.indices {
+                let size = sizes[index]
+                subviews[index].place(
+                    at: CGPoint(x: x, y: y + (line.height - size.height) / 2),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(size)
+                )
+                x += size.width + horizontalSpacing
+            }
+            y += line.height + verticalSpacing
+        }
     }
 }
 

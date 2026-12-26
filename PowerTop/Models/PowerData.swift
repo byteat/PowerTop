@@ -659,6 +659,17 @@ enum PowerAttribution {
         return max(0, difference)
     }
 
+    /// Outside the Package & Other = Whole-Machine Load − Hardware Power,
+    /// clamped at 0. Root on: hardware total is the powermetrics combined
+    /// power (CPU + GPU + ANE). Root off: the CLPC package or Energy Model
+    /// sum. nil when either side is missing or not finite, so the row is
+    /// hidden rather than showing a fake value; never negative.
+    static func outsidePackageW(systemPowerW: Double, hardware: HardwarePowerReading?) -> Double? {
+        guard systemPowerW.isFinite, let hardware, let total = hardware.totalW, total.isFinite else { return nil }
+        let gap = systemPowerW - total
+        return gap.isFinite ? max(0, gap) : nil
+    }
+
     /// AppleCLPC only: the package counter minus the five listed rails
     /// (CPU, GPU, ANE, DRAM, DCS). Shown as a derived "other package items"
     /// row when all five rails are present and the remainder is positive

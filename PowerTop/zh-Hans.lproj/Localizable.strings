@@ -170,7 +170,6 @@
 "Difference Power" = "差值功耗";
 
 // v1.5.2 - four-colour power rows, moved notes & experimental root mode
-"%.0f%% active" = "%.0f%% 活跃";
 "Administrator authorization was cancelled. High-Precision mode stays off and rootless readings are unchanged." = "已取消管理员授权，高精度模式保持关闭，免 root 读数不受影响。";
 "Enabled · waiting for the first root sample…" = "已启用 · 等待首个 root 采样…";
 "High-Precision Energy (Experimental)" = "高精度能耗（实验性）";
@@ -190,7 +189,6 @@
 "Battery-side telemetry · whole-machine draw" = "电池侧遥测 · 整机总耗电";
 "AppleCLPC measured (IOReport, rootless) · SoC package" = "AppleCLPC 实测（IOReport，免 root）· SoC 封装";
 "IOReport Energy Model measured · SoC package (older macOS)" = "IOReport Energy Model 实测 · SoC 封装（旧系统回退）";
-"root measured · powermetrics (experimental)" = "root 实测 · powermetrics（实验性）";
 "Measured in kernel · current-user CPU energy only, no GPU" = "内核实测 · 仅当前用户进程 CPU 能耗，不含 GPU";
 "Estimated · CPU share × whole-machine load" = "估算 · CPU 占比 × 整机负载";
 
@@ -211,16 +209,24 @@
 "Other package items (Package − rails, derived)" = "其他封装项（Package − 分项合计，派生）";
 
 // v1.5.8 - full explanations moved to title help badges (native tooltips)
-"Battery-side telemetry of the whole machine. Outside the package and other (Whole-Machine Load − Hardware Power) = combined total of display, keyboard backlight, storage, peripherals, board and power-conversion losses etc. — not measured item by item and cannot be split." = "电池侧遥测的整机耗电；封装外及其他（整机负载 − 硬件功耗）= 屏幕、键盘背光、存储、外设、主板与电源转换损耗等的合计，未逐项测量、无法拆分。";
 "Telemetry source: AppleCLPC IOReport energy counters on this Mac; Energy Model on older macOS; root mode uses powermetrics CPU + GPU + ANE. DRAM/DCS always come from rootless telemetry and are not part of the root hardware total when root mode is on. CLPC Other package items = derived remainder of Package − listed rails. Root hardware total = CPU + GPU + ANE; no DRAM/DCS or per-cluster E/P watts." = "遥测来源：本机 AppleCLPC（IOReport 能耗计数器）；旧系统回退 Energy Model；root 模式为 powermetrics 的 CPU + GPU + ANE。DRAM / DCS 始终来自免 root 遥测，root 开启时不在 root 硬件合计内。CLPC 的「其他封装项」= Package − 各分项合计的派生差额。root 模式硬件合计 = CPU + GPU + ANE，不提供 DRAM/DCS 与 E/P 分核瓦数。";
 
 // v1.5.9 - root estimate merged into Software Power, custom hover tooltips for title explanations
 "root estimate · apportioned by Energy Impact share" = "root 估算 · 全部进程评分占比分摊";
-"Hardware − Software (all-process root estimate)" = "硬件 − 软件（全部进程 root 估算）";
 "No usable sample yet · waiting for an update" = "暂无可用的估算样本 · 等待更新";
 "Kernel-measured CPU energy total of the current user's processes (sum of each process's ri_energy_nj delta), no GPU; system and other users' processes are unreadable and excluded. When the counters are unavailable it falls back to CPU share × whole-machine load and is labelled Estimated." = "内核实测的当前用户进程 CPU 能耗合计（各进程 ri_energy_nj 增量求和），不含 GPU；系统与其他用户进程无权限读取、未计入。计数器不可用时回退为 CPU 占比 × 整机负载估算并标注「估算」。";
 "Root mode: Software Power is the apportioned Energy Impact estimate total over all root-visible processes. Energy Impact is a composite score (CPU time, GPU time and wakeups weighted) — a score, not watts; each process's ≈W = its share of all positive scores × hardware CPU + GPU + ANE total, covering system daemons, other users' processes and GPU activity. It is an estimate, not a kernel measurement." = "root 模式：软件功耗为全部 root 可见进程按 Energy Impact 评分占比分摊的估算合计。Energy Impact 是综合评分（CPU 时间、GPU 时间、唤醒加权），是评分不是瓦数；各进程 ≈W = 该进程评分占全部正评分之和的比例 × 硬件 CPU + GPU + ANE 合计，覆盖系统守护进程、其他用户进程与 GPU 活动。它是估算，不是内核实测。";
 "Reference: kernel-measured current-user CPU energy ≈%.1f W (no GPU), no longer the Software Power value in root mode." = "参考：内核每进程计数实测的当前用户 CPU 能耗约 %.1f W（不含 GPU），root 模式下不再作为软件功耗显示值。";
 "The kernel per-process counter still measures the current user's CPU energy (no GPU) as a reference, and is no longer the Software Power value in root mode." = "内核每进程计数实测的当前用户 CPU 能耗（不含 GPU）仍可读取作参考，root 模式下不再作为软件功耗显示值。";
-"Difference = Hardware Power − Software Power − the listed GPU / ANE / DRAM / DCS rails present in the hardware total. Only the CPU portion not attributed to the current user's processes (kernel/system daemons, other users' processes, sampling-window differences) plus, for CLPC, the unlisted remainder of Package above the listed rails. DRAM/DCS/GPU/ANE are listed separately and not counted again." = "差值 = 硬件功耗 − 软件功耗 − 硬件合计中已单列的 GPU / ANE / DRAM / DCS（存在才减）。只剩 CPU 中未归属到当前用户进程的部分（内核/系统守护进程、其他用户进程、采样窗差）+ CLPC 下 Package 相对分项合计的未单列差额。DRAM/DCS/GPU/ANE 已单列，不重复计入。";
-"Root mode: Difference = Hardware Power − Software Power only. Software Power is already the all-process estimate total apportioned over CPU + GPU + ANE, so GPU/ANE are not deducted again (that would double-count); rootless DRAM/DCS are not part of the root hardware total and are not deducted. The result is normally near 0, leaving only rounding or sampling-window differences between the estimate total and the hardware total." = "root 模式：差值 = 硬件功耗 − 软件功耗，不再另扣 GPU/ANE。软件功耗已是按 Energy Impact 评分占比分摊到 CPU + GPU + ANE 的全部进程估算合计，再扣 GPU/ANE 会重复扣除；免 root 的 DRAM/DCS 不在 root 硬件合计内，也不计入。结果通常接近 0，只余估算合计与硬件合计之间的舍入或采样窗差异。";
+
+// v1.5.10 - visible Outside the Package & Other row, root rail grouping, external tooltip placement
+"Outside the Package & Other" = "封装外及其他";
+"Whole − hardware · display, backlight, storage, peripherals, board losses etc. combined, not itemised" = "整机 − 硬件 · 屏幕、键盘背光、存储、外设、主板损耗等合计\n（未逐项测量）";
+"Outside the Package & Other = Whole-Machine Load − Hardware Power: combined total of display, keyboard backlight, storage, peripherals, Wi-Fi, board and power-conversion losses etc. — not measured item by item and cannot be split. It is not part of Hardware Power and is not lost power." = "封装外及其他 = 整机负载 − 硬件功耗：屏幕、键盘背光、存储、外设、Wi-Fi、主板与电源转换损耗等的合计，未逐项测量、无法拆分。它不属于硬件功耗，也不是丢失的功耗。";
+"root measured · powermetrics (experimental)\ntotal = CPU+GPU+ANE, excludes DRAM/DCS" = "root 实测 · powermetrics（实验性）\n合计 = CPU+GPU+ANE，不含 DRAM/DCS";
+"Rootless telemetry · not included in the root total" = "免 root 遥测 · 不计入 root 合计";
+"Clusters" = "集群";
+"Hardware − Software (root all-process estimate)\nnear 0 is expected" = "硬件 − 软件（root 全部进程估算）· 接近 0 属预期";
+"Battery-side telemetry of the whole machine. Whole-Machine Load = Hardware Power + Outside the Package & Other; the latter (display, keyboard backlight, storage, peripherals, Wi-Fi, board and power-conversion losses etc.) is not measured item by item and cannot be split." = "电池侧遥测的整机耗电。整机负载 = 硬件功耗 + 封装外及其他；后者（屏幕、键盘背光、存储、外设、Wi-Fi、主板与电源转换损耗等）未逐项测量、无法拆分。";
+"Root mode: Hardware Power = Software Power (root all-process estimate) + Difference Power; Difference = Hardware Power − Software Power only. Software Power is the estimate total apportioned across all root-visible processes over CPU + GPU + ANE, so GPU/ANE are not deducted again and the result is normally near 0 — that is expected. Near 0 only means the root estimate apportions all SoC compute power to processes; it does not mean the whole machine has no losses. The gap between Whole-Machine Load and Hardware Power is shown separately in Outside the Package & Other." = "root 模式：硬件功耗 = 软件功耗（root 全部进程估算）+ 差值功耗；差值 = 硬件功耗 − 软件功耗。软件功耗已是按评分占比分摊到 CPU + GPU + ANE 的全部进程估算合计，不再另扣 GPU/ANE，结果通常接近 0，属预期。接近 0 只说明 root 估算把 SoC 计算功耗全部分摊给了进程，不代表整机没有损耗；整机负载与硬件功耗的差额单独显示在「封装外及其他」行。";
+"Root off: Hardware Power = Software Power + Difference Power + the listed non-CPU rails (GPU / ANE / DRAM / DCS present in the hardware total). Difference = Hardware Power − Software Power − those rails; only the CPU portion not attributed to the current user's processes plus, for CLPC, the package remainder above the listed rails. DRAM/DCS/GPU/ANE are listed separately and not counted again." = "root 关闭：硬件功耗 = 软件功耗 + 差值功耗 + 已单列的非 CPU 分项（硬件合计中存在的 GPU / ANE / DRAM / DCS）。差值 = 硬件功耗 − 软件功耗 − 这些分项；只剩 CPU 中未归属到当前用户进程的部分，以及 CLPC 下 Package 相对已列分项的封装其他差额。DRAM/DCS/GPU/ANE 已单列，不重复计入。";

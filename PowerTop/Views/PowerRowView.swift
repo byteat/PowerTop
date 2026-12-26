@@ -83,6 +83,8 @@ struct PowerAccent {
     static let software = PowerAccent(.systemIndigo)
     /// Difference Power — purple.
     static let difference = PowerAccent(.systemPurple)
+    /// Outside the Package & Other — teal, distinct from blue / green / indigo / purple.
+    static let outside = PowerAccent(.systemTeal)
 }
 
 struct PowerRowView: View {

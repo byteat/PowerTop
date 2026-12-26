@@ -25,23 +25,32 @@ final class HelpTooltipController {
     private(set) var visible = false
     private(set) var currentText: String?
     private(set) var currentFrame: NSRect = .zero
+    /// Frame of the hover panel the current tooltip was placed beside.
+    private(set) var currentHostFrame: NSRect?
 
     private init() {}
 
-    /// Show the complete explanation near `anchor` (screen coordinates,
-    /// origin bottom-left). Called on mouse-enter of a badge; a different text
-    /// replaces the current one. The panel is placed below the pointer when
-    /// there is room, otherwise above, and is always clamped to the visible
-    /// screen frame.
-    func show(_ text: String, anchor: NSPoint? = nil) {
+    /// Show the complete explanation beside the hover panel (screen
+    /// coordinates, origin bottom-left). Called on mouse-enter of a badge; a
+    /// different text replaces the current one.
+    ///
+    /// With a `hostFrame` the tooltip never covers the hover panel: it prefers
+    /// the panel's left side, then the right side, then above, then below —
+    /// whichever first fits on the visible screen — and is vertically aligned
+    /// near the hovered badge. Only when no host frame is known (e.g. a bare
+    /// preview) does it fall back to sitting below the pointer, flipping above
+    /// when needed. Always clamped to the visible screen frame.
+    func show(_ text: String, anchor: NSPoint? = nil, hostFrame: NSRect? = nil) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             hide()
             return
         }
-        // Same explanation already showing (e.g. a view refresh while the
-        // pointer rests on the badge): keep the existing panel, no flicker.
-        if visible, currentText == trimmed { return }
+        // Same explanation already showing beside the same hover panel (e.g. a
+        // view refresh while the pointer rests on the badge): keep the existing
+        // panel, no flicker. If the host panel moved, fall through and place
+        // the tooltip again so it never ends up over the panel.
+        if visible, currentText == trimmed, currentHostFrame == hostFrame { return }
         let point = anchor ?? NSEvent.mouseLocation
 
         // A new hover replaces the previous tooltip: close the old panel first
@@ -50,10 +59,12 @@ final class HelpTooltipController {
         panel?.close()
         panel = nil
         visible = false
+        currentHostFrame = nil
 
         let hosting = NSHostingController(rootView: AnyView(HelpTooltipBody(text: trimmed)))
         let width = Self.panelWidth
-        let screen = Self.screen(containing: point)?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
+        let screenCenter = hostFrame.map { NSPoint(x: $0.midX, y: $0.midY) } ?? point
+        let screen = Self.screen(containing: screenCenter)?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
 
         let panel = makePanel()
         panel.contentViewController = hosting
@@ -62,21 +73,20 @@ final class HelpTooltipController {
         let maxHeight = max(1, screen.height - Self.screenMargin * 2)
         let height = min(max(1, fitting.height), maxHeight)
 
-        var x = point.x - Self.pointerInsetX
-        x = max(screen.minX + Self.screenMargin, min(x, screen.maxX - width - Self.screenMargin))
-        // Prefer below the badge; flip above when the bottom would clip.
-        var y = point.y - Self.pointerGap - height
-        if y < screen.minY + Self.screenMargin {
-            y = point.y + Self.pointerGap
-        }
-        y = max(screen.minY + Self.screenMargin, min(y, screen.maxY - height - Self.screenMargin))
+        let frame = Self.placement(
+            anchor: point,
+            hostFrame: hostFrame,
+            size: NSSize(width: width, height: height),
+            screen: screen
+        )
 
-        panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
+        panel.setFrame(frame, display: true)
         panel.orderFrontRegardless()
 
         self.panel = panel
         currentText = trimmed
         currentFrame = panel.frame
+        currentHostFrame = hostFrame
         visible = true
     }
 
@@ -94,6 +104,7 @@ final class HelpTooltipController {
         visible = false
         currentText = nil
         currentFrame = .zero
+        currentHostFrame = nil
     }
 
     private func makePanel() -> NSPanel {
@@ -122,6 +133,65 @@ final class HelpTooltipController {
 
     private static func screen(containing point: NSPoint) -> NSScreen? {
         NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
+    }
+
+    /// Pure placement used by `show` and by the verification harness.
+    /// Returns a frame fully inside `screen` that does not intersect
+    /// `hostFrame` whenever the screen has room for it beside or above/below
+    /// the panel. With no host frame it keeps the original near-pointer
+    /// placement (below, flipping above).
+    static func placement(anchor: NSPoint, hostFrame: NSRect?, size: NSSize, screen: NSRect) -> NSRect {
+        let width = size.width
+        let height = size.height
+        let margin = screenMargin
+        let gap = pointerGap
+        let minX = screen.minX + margin
+        let maxX = screen.maxX - margin - width
+        let minY = screen.minY + margin
+        let maxY = screen.maxY - margin - height
+
+        func clampX(_ x: CGFloat) -> CGFloat { max(minX, min(x, maxX)) }
+        func clampY(_ y: CGFloat) -> CGFloat { max(minY, min(y, maxY)) }
+
+        guard let host = hostFrame else {
+            var x = anchor.x - pointerInsetX
+            x = clampX(x)
+            var y = anchor.y - gap - height
+            if y < minY { y = anchor.y + gap }
+            y = clampY(y)
+            return NSRect(x: x, y: y, width: width, height: height)
+        }
+
+        // Top edge near the hovered badge/title, extending downward.
+        let alignedY = clampY(anchor.y + gap - height)
+
+        // 1. Left of the hover panel.
+        let leftX = host.minX - gap - width
+        if leftX >= minX {
+            return NSRect(x: leftX, y: alignedY, width: width, height: height)
+        }
+        // 2. Right of the hover panel.
+        let rightX = host.maxX + gap
+        if rightX <= maxX {
+            return NSRect(x: rightX, y: alignedY, width: width, height: height)
+        }
+        // 3. Above the hover panel (centred on it).
+        let centredX = clampX(host.midX - width / 2)
+        let aboveY = host.maxY + gap
+        if aboveY <= maxY {
+            return NSRect(x: centredX, y: aboveY, width: width, height: height)
+        }
+        // 4. Below the hover panel (centred on it).
+        let belowY = host.minY - gap - height
+        if belowY >= minY {
+            return NSRect(x: centredX, y: belowY, width: width, height: height)
+        }
+        // No non-overlapping slot on this screen: use the roomier side and
+        // keep the tooltip fully on screen.
+        let leftSpace = host.minX - screen.minX
+        let rightSpace = screen.maxX - host.maxX
+        let x = leftSpace >= rightSpace ? clampX(leftX) : clampX(rightX)
+        return NSRect(x: x, y: alignedY, width: width, height: height)
     }
 }
 
@@ -213,7 +283,11 @@ final class HelpBadgeView: NSView {
 
     override func mouseEntered(with event: NSEvent) {
         isHovered = true
-        HelpTooltipController.shared.show(text, anchor: NSEvent.mouseLocation)
+        HelpTooltipController.shared.show(
+            text,
+            anchor: NSEvent.mouseLocation,
+            hostFrame: HoverPanelController.shared.panelFrame
+        )
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -249,7 +323,11 @@ struct HelpBadgeRepresentable: NSViewRepresentable {
         // Live text (e.g. the measured reference watts in the Software Power
         // explanation) refreshes in place while the pointer still rests on it.
         if changed, nsView.isHovered {
-            HelpTooltipController.shared.show(text, anchor: NSEvent.mouseLocation)
+            HelpTooltipController.shared.show(
+                text,
+                anchor: NSEvent.mouseLocation,
+                hostFrame: HoverPanelController.shared.panelFrame
+            )
         }
     }
 }
