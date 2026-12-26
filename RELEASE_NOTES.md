@@ -9,6 +9,7 @@ Mower · macOS 菜单栏电源与电池监控应用
 | 修复深色模式下主面板电量、健康度百分比条闪烁：改用自绘胶囊进度条，并修正已显示面板的重定位，不再重复呈现。 | Fixed battery level and health percentage bars flickering in dark mode: they now use a self-drawn capsule bar, and an already visible popover is repositioned without being presented again. |
 | 电量与健康度着色统一：电量低于 50% 为橙色、50% 及以上为绿色；健康度低于 80% 为橙色、80% 及以上为绿色；进度条、图标与百分比数字使用同一阈值，取消红色档。 | Unified battery and health colours: battery below 50% is orange and 50% or above is green; health below 80% is orange and 80% or above is green; bar, icon and percentage use the same threshold, with no red tier. |
 | 应用更名为 Mower（原 PowerTop）。 | Renamed the app to Mower (formerly PowerTop). |
+| Bundle ID 改为 `com.byteat.mower`；旧版 `com.kdolphin.PowerTop` 的菜单栏设置自动迁移，root helper 路径保持不变。 | Bundle ID changed to `com.byteat.mower`; menu bar preferences migrate automatically from the old `com.kdolphin.PowerTop` domain, while the root helper paths stay unchanged. |
 
 ## v1.0.2
 

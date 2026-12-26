@@ -144,10 +144,26 @@ final class PowerMonitor {
     private var timeEstimator = BatteryTimeEstimator()
 
     init() {
+        Self.migrateLegacyPreferencesIfNeeded()
         launchAtLogin = (SMAppService.mainApp.status == .enabled)
         showPowerInMenuBar = UserDefaults.standard.bool(forKey: Self.showPowerInMenuBarKey)
         showBatteryPercentInMenuBar = UserDefaults.standard.bool(forKey: Self.showBatteryPercentKey)
         lowPowerModeEnabled = LowPowerMode.isEnabled()
+    }
+
+    /// The app moved from `com.kdolphin.PowerTop` to `com.byteat.mower`.
+    /// UserDefaults is keyed by bundle identifier, so copy the two stored
+    /// menu-bar preferences once when the new domain has no value yet.
+    /// Existing values in the new domain always win; the old domain is kept
+    /// untouched as a fallback.
+    private static func migrateLegacyPreferencesIfNeeded() {
+        let standard = UserDefaults.standard
+        guard let legacy = UserDefaults(suiteName: "com.kdolphin.PowerTop") else { return }
+        for key in [showPowerInMenuBarKey, showBatteryPercentKey] {
+            guard standard.object(forKey: key) == nil,
+                  let value = legacy.object(forKey: key) else { continue }
+            standard.set(value, forKey: key)
+        }
     }
 
     func refreshNow() {
