@@ -112,19 +112,10 @@ struct DetailWindowView: View {
 
             if let timeText = data.estimatedTimeRemainingText {
                 DetailRow(label: data.estimatedTimeRemainingLabel, value: timeText)
-                if let footnote = data.estimatedTimeFootnote {
-                    Text(footnote)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.tertiary)
-                }
             }
 
             if data.effectiveIsOnAC && !data.isConnectingAC {
                 DetailSubheading(String(localized: "Charging Status"))
-                DetailRow(
-                    label: String(localized: "Charging Status"),
-                    value: data.isBatteryCharging ? String(localized: "Charging") : String(localized: "Not Charging")
-                )
                 if data.fullyCharged {
                     DetailRow(label: String(localized: "Fully Charged"), value: String(localized: "Yes"))
                 }
@@ -144,6 +135,18 @@ struct DetailWindowView: View {
                     DetailRow(
                         label: String(localized: "Max Charging Voltage Limit"),
                         value: String(format: "%.3f V", Double(vac) / 1000.0)
+                    )
+                }
+                if let sv = data.systemVoltageMV {
+                    DetailRow(
+                        label: String(localized: "System Input Voltage"),
+                        value: String(format: "%.2f V", Double(sv) / 1000.0)
+                    )
+                }
+                if let sc = data.systemCurrentMA {
+                    DetailRow(
+                        label: String(localized: "System Input Current"),
+                        value: String(format: "%.3f A", Double(sc) / 1000.0)
                     )
                 }
             }
@@ -166,21 +169,6 @@ struct DetailWindowView: View {
                     DetailRow(
                         label: String(localized: "Avg Adapter Loss"),
                         value: String(format: "%.1f W", loss)
-                    )
-                }
-            }
-
-            if data.effectiveIsOnAC && !data.isConnectingAC {
-                if let sv = data.systemVoltageMV {
-                    DetailRow(
-                        label: String(localized: "System Input Voltage"),
-                        value: String(format: "%.2f V", Double(sv) / 1000.0)
-                    )
-                }
-                if let sc = data.systemCurrentMA {
-                    DetailRow(
-                        label: String(localized: "System Input Current"),
-                        value: String(format: "%.3f A", Double(sc) / 1000.0)
                     )
                 }
             }
@@ -240,32 +228,11 @@ struct DetailWindowView: View {
                 capacity: formatCapacityMAH(data.remainingCapacityMAH),
                 energy: formatWh(data.currentEnergyWh)
             )
-            DetailRow(
+            CapacityEnergyRow(
                 label: String(localized: "Calibrated Full Charge"),
-                value: formatCapacityMAH(data.nominalChargeCapacityMAH)
+                capacity: formatCapacityMAH(data.nominalChargeCapacityMAH),
+                energy: formatWh(data.nominalChargeEnergyWh)
             )
-
-            if hasChargingCareDetails {
-                DetailSubheading(String(localized: "Charging & Care"))
-                if data.chargeLimitPercent < 100 {
-                    DetailRow(
-                        label: String(localized: "Charge Limit"),
-                        value: chargeLimitText
-                    )
-                }
-                if let minSoc = data.dailyMinSoc, let maxSoc = data.dailyMaxSoc {
-                    DetailRow(
-                        label: String(localized: "Optimized Charging Range"),
-                        value: "\(minSoc)% – \(maxSoc)%"
-                    )
-                }
-                if let temp = data.batteryTemperatureC {
-                    DetailRow(
-                        label: String(localized: "Battery Temp"),
-                        value: String(format: "%.1f °C", temp)
-                    )
-                }
-            }
 
             if hasElectricalReadings {
                 DetailSubheading(String(localized: "Live Readings"))
@@ -567,19 +534,6 @@ struct DetailWindowView: View {
         String(localized: "—")
     }
 
-    private var hasChargingCareDetails: Bool {
-        data.chargeLimitPercent < 100
-            || (data.dailyMinSoc != nil && data.dailyMaxSoc != nil)
-            || data.batteryTemperatureC != nil
-    }
-
-    private var chargeLimitText: String {
-        if let source = chargeLimitSourceLabel(data.chargeLimitSource) {
-            return "\(data.chargeLimitPercent)% (\(source))"
-        }
-        return "\(data.chargeLimitPercent)%"
-    }
-
     private var cycleCountText: String {
         guard let cycles = data.cycleCount else { return unavailableValue }
         if let designCycles = data.designCycleCount {
@@ -803,12 +757,16 @@ private struct DetailRow: View {
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: DetailLayout.hSpacing).frame(width: DetailLayout.hSpacing)
 
+            // Fixed value column: every row shares the same left and right edge,
+            // so series-group and parallel-cell figures never drift with digit
+            // count or line wrapping.
             Text(value)
                 .font(.system(size: 12, weight: highlight ? .bold : .regular, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(highlight ? .primary : .secondary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(3)
                 .minimumScaleFactor(0.85)

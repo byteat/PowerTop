@@ -52,8 +52,6 @@
 "Battery Charging Power" = "Battery Charging Power";
 "Battery Discharging Power" = "Battery Discharging Power";
 "Charger Load Rate" = "Charger Load Rate";
-"Charging Status" = "Charging Status";
-"Not Charging" = "Not Charging";
 "Historical Averages" = "Historical Averages";
 "Avg Wall Outlet Power" = "Avg Wall Outlet Power";
 "Avg Adapter Loss" = "Avg Adapter Loss";
@@ -63,17 +61,13 @@
 "Est. Time to Empty" = "Est. Time to Empty";
 "Est. Time to Full" = "Est. Time to Full";
 "Est. Time to %d%%" = "Est. Time to %d%%";
-"Estimated to %d%% charge limit (%@)." = "Estimated to %d%% charge limit (%@).";
-"Charge Limit" = "Charge Limit";
 "macOS setting" = "macOS setting";
 "Optimized Charging" = "Optimized Charging";
-"Estimated from remaining energy and smoothed power (macOS no longer provides this)." = "Estimated from remaining energy and smoothed power (macOS no longer provides this).";
 "Manufacture Date" = "Manufacture Date";
 
 // Detail - Battery Health
 "Battery Health" = "Battery Health";
 "At a Glance" = "At a Glance";
-"Charging & Care" = "Charging & Care";
 "Live Readings" = "Live Readings";
 "—" = "—";
 "Status & Alerts" = "Status & Alerts";
@@ -113,13 +107,8 @@
 "%d mV spread — %@" = "%d mV spread — %@";
 "Fair" = "Fair";
 "Worth Checking" = "Worth Checking";
-"Optimized Charging Range" = "Optimized Charging Range";
 
 // Detail - Charging
-"Fully Charged" = "Fully Charged";
-"Cell Charging Voltage" = "Cell Charging Voltage";
-"Charging Current" = "Charging Current";
-"Max Charging Voltage Limit" = "Max Charging Voltage Limit";
 
 // Detail - Lifetime
 "Lifetime Statistics" = "Lifetime Statistics";
@@ -246,3 +235,8 @@
 "Hardware Power is the parent: Hardware Power = Software Power + Difference Power. Software Power is the root estimate (CPU + GPU + ANE only); Difference Power holds DRAM, DCS and Other package items. A mixed-source total: root powermetrics gives CPU, GPU and ANE; rootless IOReport gives DRAM, DCS and Other package items (AppleCLPC; Energy Model on older macOS). The two sources are sampled at slightly different moments. powermetrics reports no DRAM/DCS or per-cluster E/P watts; clusters show frequency and active residency only. Missing items are left out — nothing is filled with zeros." = "Hardware Power is the parent: Hardware Power = Software Power + Difference Power. Software Power is the root estimate (CPU + GPU + ANE only); Difference Power holds DRAM, DCS and Other package items. A mixed-source total: root powermetrics gives CPU, GPU and ANE; rootless IOReport gives DRAM, DCS and Other package items (AppleCLPC; Energy Model on older macOS). The two sources are sampled at slightly different moments. powermetrics reports no DRAM/DCS or per-cluster E/P watts; clusters show frequency and active residency only. Missing items are left out — nothing is filled with zeros.";
 "Hardware − Software (includes listed GPU/ANE/DRAM/DCS)" = "Hardware − Software (includes listed GPU/ANE/DRAM/DCS)";
 "Hardware − root estimate (includes DRAM/DCS and Other package items)" = "Hardware − root estimate (includes DRAM/DCS and Other package items)";
+"Charging Status" = "Charging Status";
+"Fully Charged" = "Fully Charged";
+"Cell Charging Voltage" = "Cell Charging Voltage";
+"Charging Current" = "Charging Current";
+"Max Charging Voltage Limit" = "Max Charging Voltage Limit";

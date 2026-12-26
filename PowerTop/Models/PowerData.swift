@@ -374,6 +374,9 @@ struct PowerData {
         energyWh(from: fullChargeCapacityMAH ?? rawMaxCapacityMAH ?? nominalChargeCapacityMAH)
     }
 
+    /// System-calibrated full-charge capacity in Wh (nominal / calibrated mAh).
+    var nominalChargeEnergyWh: Double? { energyWh(from: nominalChargeCapacityMAH) }
+
     /// Charge currently stored in Wh.
     var currentEnergyWh: Double? { remainingEnergyWh }
 
@@ -492,18 +495,6 @@ struct PowerData {
             return String(localized: "Est. Time to Full")
         }
         return String(localized: "Est. Time to Empty")
-    }
-
-    var estimatedTimeFootnote: String? {
-        guard isBatteryCharging, estimatedTimeIsComputed else { return nil }
-        if chargeLimitPercent < 100, let source = chargeLimitSourceLabel(chargeLimitSource) {
-            return String(
-                format: String(localized: "Estimated to %d%% charge limit (%@)."),
-                chargeLimitPercent,
-                source
-            )
-        }
-        return String(localized: "Estimated from remaining energy and smoothed power (macOS no longer provides this).")
     }
 
     private static func formatDuration(minutes: Int) -> String {

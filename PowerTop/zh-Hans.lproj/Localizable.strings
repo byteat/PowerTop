@@ -52,8 +52,6 @@
 "Battery Charging Power" = "电池充电功率";
 "Battery Discharging Power" = "电池放电功率";
 "Charger Load Rate" = "充电器负载率";
-"Charging Status" = "充电状态";
-"Not Charging" = "未在充电";
 "Historical Averages" = "历史平均";
 "Avg Wall Outlet Power" = "平均墙插功耗";
 "Avg Adapter Loss" = "平均适配器损耗";
@@ -63,17 +61,13 @@
 "Est. Time to Empty" = "预计剩余时间";
 "Est. Time to Full" = "预计充满时间";
 "Est. Time to %d%%" = "预计充至 %d%%";
-"Estimated to %d%% charge limit (%@)." = "按 %d%% 充电上限估算（%@）。";
-"Charge Limit" = "充电上限";
 "macOS setting" = "系统设置";
 "Optimized Charging" = "优化充电";
-"Estimated from remaining energy and smoothed power (macOS no longer provides this)." = "根据剩余电量与平滑功耗估算（macOS 已不再提供此数据）。";
 "Manufacture Date" = "制造日期";
 
 // Detail - Battery Health
 "Battery Health" = "电池健康";
 "At a Glance" = "概览";
-"Charging & Care" = "充电与保养";
 "Live Readings" = "实时读数";
 "—" = "—";
 "Status & Alerts" = "状态与告警";
@@ -113,13 +107,8 @@
 "%d mV spread — %@" = "压差 %d mV — %@";
 "Fair" = "一般";
 "Worth Checking" = "建议关注";
-"Optimized Charging Range" = "优化充电保持范围";
 
 // Detail - Charging
-"Fully Charged" = "已充满";
-"Cell Charging Voltage" = "电芯充电电压";
-"Charging Current" = "充电电流";
-"Max Charging Voltage Limit" = "最大充电电压限制";
 
 // Detail - Lifetime
 "Lifetime Statistics" = "生命周期统计";
@@ -246,3 +235,8 @@
 "Hardware Power is the parent: Hardware Power = Software Power + Difference Power. Software Power is the root estimate (CPU + GPU + ANE only); Difference Power holds DRAM, DCS and Other package items. A mixed-source total: root powermetrics gives CPU, GPU and ANE; rootless IOReport gives DRAM, DCS and Other package items (AppleCLPC; Energy Model on older macOS). The two sources are sampled at slightly different moments. powermetrics reports no DRAM/DCS or per-cluster E/P watts; clusters show frequency and active residency only. Missing items are left out — nothing is filled with zeros." = "硬件功耗是父项：硬件功耗 = 软件功耗 + 差值功耗。软件功耗为全部进程的 root 估算（只分摊 CPU+GPU+ANE）；差值功耗包含 DRAM、DCS 与其他封装项。由两路遥测汇总：CPU、GPU、ANE 来自 root 的 powermetrics；DRAM、DCS 和其他封装项来自免 root 的 IOReport（AppleCLPC，旧系统为 Energy Model）。两路采样时刻略有差异。powermetrics 不报 DRAM/DCS 瓦数，也不提供 E/P 分核瓦数；集群只显示频率与活跃驻留。分项缺失时不计入合计，不补零。";
 "Hardware − Software (includes listed GPU/ANE/DRAM/DCS)" = "硬件 − 软件（含已单列的 GPU/ANE/DRAM/DCS）";
 "Hardware − root estimate (includes DRAM/DCS and Other package items)" = "硬件 − 软件估算（含 DRAM/DCS 与其他封装项）";
+"Charging Status" = "充电状态";
+"Fully Charged" = "已充满";
+"Cell Charging Voltage" = "电芯充电电压";
+"Charging Current" = "充电电流";
+"Max Charging Voltage Limit" = "最大充电电压限制";
