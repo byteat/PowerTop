@@ -36,13 +36,55 @@ struct HardwarePowerReading: Equatable {
     /// Per-cluster CPU rails, present only when the Energy Model exposes them.
     let efficiencyW: Double?
     let performanceW: Double?
+    /// Mixed-source root mode only: the rootless-derived "other package items"
+    /// (CLPC Package − its five listed rails, positive remainder only) that is
+    /// included in the root-mode hardware total. nil for rootless readings,
+    /// where the CLPC packageW already contains it.
+    let otherPackageW: Double?
+    /// Mixed-source root mode only: powermetrics combined power used when the
+    /// root sample carried no CPU/GPU/ANE rails (cannot be split). Included in
+    /// the total, never shown as a rail. nil otherwise.
+    let combinedFallbackW: Double?
     let sampledAt: Date
 
+    init(
+        source: HardwarePowerSource,
+        cpuW: Double?,
+        gpuW: Double?,
+        aneW: Double?,
+        dramW: Double?,
+        dcsW: Double?,
+        packageW: Double?,
+        efficiencyW: Double?,
+        performanceW: Double?,
+        otherPackageW: Double? = nil,
+        combinedFallbackW: Double? = nil,
+        sampledAt: Date
+    ) {
+        self.source = source
+        self.cpuW = cpuW
+        self.gpuW = gpuW
+        self.aneW = aneW
+        self.dramW = dramW
+        self.dcsW = dcsW
+        self.packageW = packageW
+        self.efficiencyW = efficiencyW
+        self.performanceW = performanceW
+        self.otherPackageW = otherPackageW
+        self.combinedFallbackW = combinedFallbackW
+        self.sampledAt = sampledAt
+    }
+
     /// The figure shown as 「硬件遥测合计」: the package counter when the source
-    /// has one, otherwise the sum of the measured rails.
+    /// has one, otherwise the sum of the measured rails. Root mode builds a
+    /// mixed-source reading with no package counter: the sum then covers root
+    /// CPU + GPU + ANE, rootless DRAM + DCS and the rootless-derived other
+    /// package items (plus the combined fallback if rails were unavailable).
     var totalW: Double? {
         if let packageW, packageW.isFinite { return packageW }
-        let rails = [cpuW, gpuW, aneW, dramW, dcsW].compactMap { $0 }.filter { $0.isFinite }
+        let rails = [cpuW, gpuW, aneW, dramW, dcsW, otherPackageW, combinedFallbackW]
+            .compactMap { $0 }
+            .filter { $0.isFinite }
         return rails.isEmpty ? nil : rails.reduce(0, +)
     }
 

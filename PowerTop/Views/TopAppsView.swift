@@ -4,18 +4,22 @@ import SwiftUI
 ///
 /// Restrained list layout (no filled colour blocks): the parent row is
 /// Whole-Machine Load (blue icon / label / larger value); Hardware Power
-/// (green), Software Power (indigo) and Difference Power (purple) are indented
-/// one level as its subordinate items, each with one short 10 pt note. The
-/// hardware rails follow as a compact secondary list. Full definitions and
-/// limits are not shown inline: each title carries a small exclamation-mark
-/// badge whose custom hover tooltip reveals the complete explanation.
+/// (green), Outside the Package & Other (teal), Software Power (indigo) and
+/// Difference Power (purple) are indented one level as its subordinate items,
+/// each with one short 10 pt note. The hardware rails follow as a compact
+/// secondary list. Full definitions and limits are not shown inline: each title
+/// carries a small exclamation-mark badge whose custom hover tooltip reveals
+/// the complete explanation outside the panel.
 ///
 /// Hardware: IOReport energy counters (AppleCLPC on macOS 27+, Energy Model
 /// otherwise) — measured watts per rail. With the experimental root mode on,
-/// the hardware figures come from `powermetrics` (root measured, experimental);
-/// powermetrics has no DRAM/DCS power and no per-cluster E/P watts on this Mac,
-/// so DRAM/DCS are always listed from rootless telemetry and labelled as such
-/// (in root mode the powermetrics total excludes them; the title tooltip says so).
+/// Hardware Power is a mixed-source total: root `powermetrics` CPU + GPU + ANE
+/// (root measured, experimental) plus rootless-telemetry DRAM + DCS plus the
+/// rootless-derived "other package items" (CLPC package above its listed
+/// rails). powermetrics has no DRAM/DCS power and no per-cluster E/P watts on
+/// this Mac, so those rows come from rootless telemetry, are labelled with
+/// their source and are included in the total; cluster frequency / residency is
+/// a 10 pt tertiary footnote.
 ///
 /// Software: with root mode off, kernel per-process energy counters
 /// (`ri_energy_nj`), measured for the current user's processes only; system and
@@ -53,8 +57,9 @@ struct TopAppsView: View {
 
     /// Outside the Package & Other = Whole-Machine Load − Hardware Power,
     /// clamped at 0. Hidden when either side is missing or not finite so no
-    /// fake value is ever shown. In root mode the hardware total is CPU + GPU +
-    /// ANE (combined); with root off it is the CLPC package or Energy Model sum.
+    /// fake value is ever shown. In root mode the hardware total is the
+    /// mixed-source total (root CPU + GPU + ANE + rootless DRAM + DCS + other
+    /// package items); with root off it is the CLPC package or Energy Model sum.
     private var outsidePackageW: Double? {
         PowerAttribution.outsidePackageW(systemPowerW: monitor.currentData.systemPowerW, hardware: hardware)
     }
@@ -124,7 +129,7 @@ struct TopAppsView: View {
                         label: String(localized: "Difference Power"),
                         value: String(format: "%.1f W", difference),
                         note: monitor.rootPrecisionEnabled
-                            ? String(localized: "Hardware − Software (root all-process estimate)\nnear 0 is expected")
+                            ? String(localized: "Hardware − Software (root estimate) − DRAM/DCS")
                             : String(localized: "Hardware − Software − listed GPU/ANE/DRAM/DCS rails"),
                         help: differenceHelp
                     )
@@ -216,7 +221,7 @@ struct TopAppsView: View {
         case .energyModel:
             return String(localized: "IOReport Energy Model measured · SoC package (older macOS)")
         case .powermetricsRoot:
-            return String(localized: "root measured · powermetrics (experimental)\ntotal = CPU+GPU+ANE, excludes DRAM/DCS")
+            return String(localized: "root measured + rootless telemetry · includes DRAM/DCS")
         }
     }
 
@@ -225,14 +230,16 @@ struct TopAppsView: View {
         // Compact secondary list aligned with the child label text (18 pt from
         // the child's left edge); values share the child's right edge. Only
         // watts live in this column: CPU / GPU / ANE (plus E/P rails when the
-        // Energy Model exposes them), DRAM / DCS, other package items. Root
-        // mode shows DRAM / DCS as a separate rootless group that is not part
-        // of the root total, and moves cluster frequency / residency into a
-        // 10 pt tertiary footnote after all watt rows.
+        // Energy Model exposes them), DRAM / DCS, other package items. In root
+        // mode the reading is a mixed-source total: CPU / GPU / ANE are root
+        // measured, DRAM / DCS and the rootless-derived other package items
+        // come from rootless telemetry and are included in the total, so each
+        // row names its source. Cluster frequency / residency stays a 10 pt
+        // tertiary footnote after all watt rows.
         let rootMode = hardware.source == .powermetricsRoot
         VStack(alignment: .leading, spacing: 0) {
             if let cpu = hardware.cpuW {
-                railRow("CPU", cpu)
+                railRow(rootMode ? String(localized: "CPU (root measured)") : "CPU", cpu)
                 if let efficiency = hardware.efficiencyW {
                     railRow(String(localized: "Efficiency cores"), efficiency)
                 }
@@ -240,27 +247,24 @@ struct TopAppsView: View {
                     railRow(String(localized: "Performance cores"), performance)
                 }
             }
-            if let gpu = hardware.gpuW { railRow("GPU", gpu) }
-            if let ane = hardware.aneW { railRow("ANE", ane) }
+            if let gpu = hardware.gpuW { railRow(rootMode ? String(localized: "GPU (root measured)") : "GPU", gpu) }
+            if let ane = hardware.aneW { railRow(rootMode ? String(localized: "ANE (root measured)") : "ANE", ane) }
 
             if rootMode {
-                // DRAM / DCS always come from rootless telemetry. In root mode
-                // they sit in their own labelled group so they are not misread
-                // as part of the root total (CPU + GPU + ANE).
-                if let rootless = monitor.hardwarePower, rootless.source != .powermetricsRoot,
-                   rootless.dramW != nil || rootless.dcsW != nil {
-                    Text(String(localized: "Rootless telemetry · not included in the root total"))
+                // DRAM / DCS come from rootless telemetry (powermetrics reports
+                // no DRAM/DCS watts) and ARE part of the mixed-source total.
+                if let dram = hardware.dramW {
+                    railRow(String(localized: "DRAM (rootless telemetry · included in total)"), dram)
+                }
+                if let dcs = hardware.dcsW {
+                    railRow(String(localized: "DCS (rootless telemetry · included in total)"), dcs)
+                }
+                if hardware.dramW == nil && hardware.dcsW == nil {
+                    Text(String(localized: "Rootless telemetry unavailable · total includes root rails only"))
                         .font(.system(size: 10))
                         .foregroundStyle(.tertiary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 5)
-                        .padding(.bottom, 1)
-                    if let dram = rootless.dramW {
-                        railRow(String(localized: "DRAM (rootless telemetry)"), dram)
-                    }
-                    if let dcs = rootless.dcsW {
-                        railRow(String(localized: "DCS (rootless telemetry)"), dcs)
-                    }
+                        .padding(.top, 3)
                 }
             } else {
                 // Root off: DRAM / DCS are part of the hardware total and keep
@@ -273,11 +277,17 @@ struct TopAppsView: View {
                 }
             }
 
-            // AppleCLPC only: Package counter − five listed rails, shown as a
-            // derived row so the package total adds up. Root mode and Energy
-            // Model never show it (no package counter / different basis).
+            // Rootless CLPC only: Package counter − five listed rails, shown as
+            // a derived row so the package total adds up. Root mode: the same
+            // rootless-derived remainder is included in the mixed-source total
+            // (labelled as such). Energy Model never has it.
             if let residual = PowerAttribution.packageResidualW(hardware) {
-                railRow(String(localized: "Other package items (Package − rails, derived)"), residual)
+                railRow(
+                    rootMode
+                        ? String(localized: "Other package items (derived · in total)")
+                        : String(localized: "Other package items (Package − rails, derived)"),
+                    residual
+                )
             }
 
             // Root mode: cluster frequency / active residency from powermetrics
@@ -485,14 +495,17 @@ struct TopAppsView: View {
     }
 
     private var hardwareHelp: String {
-        String(localized: "Telemetry source: AppleCLPC IOReport energy counters on this Mac; Energy Model on older macOS; root mode uses powermetrics CPU + GPU + ANE. DRAM/DCS always come from rootless telemetry and are not part of the root hardware total when root mode is on. CLPC Other package items = derived remainder of Package − listed rails. Root hardware total = CPU + GPU + ANE; no DRAM/DCS or per-cluster E/P watts.")
+        if monitor.rootPrecisionEnabled {
+            return String(localized: "Root mode: Hardware Power is a mixed-source total = root-measured CPU + GPU + ANE (powermetrics) + rootless-telemetry DRAM + DCS (IOReport AppleCLPC / Energy Model) + the rootless-derived Other package items (CLPC Package − its five listed rails, positive remainder only). powermetrics itself reports no DRAM/DCS watts and no per-cluster E/P watts (clusters show frequency and active residency only). The two sources are sampled in slightly different windows, so the total is a mixed-source summary; missing items are simply left out of the total and nothing is invented.")
+        }
+        return String(localized: "Telemetry source: AppleCLPC IOReport energy counters on this Mac; Energy Model on older macOS. DRAM/DCS always come from rootless telemetry and are labelled as such; with root mode off they are part of the hardware total (the CLPC Package already includes them). CLPC Other package items = derived remainder of Package − listed rails. No per-cluster E/P watts.")
     }
 
     private var softwareHelp: String {
         guard monitor.rootPrecisionEnabled else {
             return String(localized: "Kernel-measured CPU energy total of the current user's processes (sum of each process's ri_energy_nj delta), no GPU; system and other users' processes are unreadable and excluded. When the counters are unavailable it falls back to CPU share × whole-machine load and is labelled Estimated.")
         }
-        var text = String(localized: "Root mode: Software Power is the apportioned Energy Impact estimate total over all root-visible processes. Energy Impact is a composite score (CPU time, GPU time and wakeups weighted) — a score, not watts; each process's ≈W = its share of all positive scores × hardware CPU + GPU + ANE total, covering system daemons, other users' processes and GPU activity. It is an estimate, not a kernel measurement.")
+        var text = String(localized: "Root mode: Software Power is the apportioned Energy Impact estimate total over all root-visible processes. Energy Impact is a composite score (CPU time, GPU time and wakeups weighted) — a score, not watts; each process's ≈W = its share of all positive scores × hardware CPU + GPU + ANE total, covering system daemons, other users' processes and GPU activity. It is an estimate, not a kernel measurement. Only CPU + GPU + ANE is apportioned; DRAM and DCS are not apportioned to processes.")
         if let measured = sampler.softwarePower, measured.source == .measured, let watts = measured.watts {
             text += " " + String(format: String(localized: "Reference: kernel-measured current-user CPU energy ≈%.1f W (no GPU), no longer the Software Power value in root mode."), watts)
         } else {
@@ -503,7 +516,7 @@ struct TopAppsView: View {
 
     private var differenceHelp: String {
         if monitor.rootPrecisionEnabled {
-            return String(localized: "Root mode: Hardware Power = Software Power (root all-process estimate) + Difference Power; Difference = Hardware Power − Software Power only. Software Power is the estimate total apportioned across all root-visible processes over CPU + GPU + ANE, so GPU/ANE are not deducted again and the result is normally near 0 — that is expected. Near 0 only means the root estimate apportions all SoC compute power to processes; it does not mean the whole machine has no losses. The gap between Whole-Machine Load and Hardware Power is shown separately in Outside the Package & Other.")
+            return String(localized: "Root mode: Hardware Power (mixed-source total) = Software Power (root all-process estimate) + DRAM + DCS + Difference Power. Software Power apportions only the hardware CPU + GPU + ANE total over all root-visible processes; it does not apportion DRAM or DCS. Difference = Hardware Power − Software Power − the listed DRAM − DCS: the CPU/GPU/ANE part is attributed to processes by the estimate and DRAM/DCS are listed and deducted, so what remains is the unlisted package remainder — the rootless-derived Other package items (CLPC Package above its listed rails) plus any sampling-window difference — usually a small positive figure. GPU/ANE are not deducted again (the estimate already covers them) and DRAM/DCS are not part of the difference. Hidden when the estimate or hardware is missing.")
         }
         return String(localized: "Root off: Hardware Power = Software Power + Difference Power + the listed non-CPU rails (GPU / ANE / DRAM / DCS present in the hardware total). Difference = Hardware Power − Software Power − those rails; only the CPU portion not attributed to the current user's processes plus, for CLPC, the package remainder above the listed rails. DRAM/DCS/GPU/ANE are listed separately and not counted again.")
     }

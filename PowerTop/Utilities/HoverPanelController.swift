@@ -36,6 +36,9 @@ final class HoverPanelController: ObservableObject {
     /// Screen frame of the currently shown hover panel. The explanation
     /// tooltip reads it so it can sit beside the panel instead of covering it.
     var panelFrame: NSRect? { panel?.frame }
+    /// Screen frame of the popover that opened the hover panel. The
+    /// explanation tooltip avoids it as well as the hover panel itself.
+    private(set) var sourceFrame: NSRect?
 
     // Compact width shared by all three panels so none has empty side space.
     // Height stays content-driven (see position(nextTo:)); only width is fixed.
@@ -68,9 +71,13 @@ final class HoverPanelController: ObservableObject {
             self.content = content
             rebuildPanel()
         }
+        sourceFrame = source?.frame
         if let source { position(nextTo: source) }
         panel?.orderFront(nil)
         visible = true
+        // The panel may have moved next to its source: re-place a visible
+        // explanation tooltip so it keeps clear of both frames.
+        HelpTooltipController.shared.hostDidMove(hostFrame: panel?.frame, sourceFrame: sourceFrame)
     }
 
     /// A hovered region was left. Close only if the pointer is not in the panel.
@@ -131,6 +138,7 @@ final class HoverPanelController: ObservableObject {
         pointerInSource = false
         pointerInPanel = false
         hoverAnchorY = nil
+        sourceFrame = nil
     }
 
     // MARK: - Panel construction

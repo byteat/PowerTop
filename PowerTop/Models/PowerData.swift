@@ -616,36 +616,83 @@ struct PowerData {
 
 /// Power attribution helpers shared by the popover, hover panel and detail view.
 enum PowerAttribution {
-    /// Difference Power = Hardware Power − Software Power − the listed non-CPU
-    /// rails that are part of the hardware total (GPU, ANE, DRAM, DCS when
-    /// present), clamped at 0.
+    /// Mixed-source hardware reading for root mode.
+    ///
+    /// Root mode's Hardware Power total includes DRAM/DCS: powermetrics does
+    /// not report them, so they come from rootless telemetry (IOReport
+    /// AppleCLPC or Energy Model) and are added to the root-measured
+    /// CPU + GPU + ANE rails, together with the rootless-derived "Other package
+    /// items" (CLPC Package − its five listed rails, positive remainder only).
+    /// Example: 2.2 + 2.3 + 0.0 + 1.6 + 1.7 + 1.3 ≈ 9.1 W.
+    ///
+    /// Only available items are summed; nil when nothing is available. The
+    /// result has no package counter (packageW = nil) so `totalW` sums the
+    /// rails. When the root sample carried no CPU/GPU/ANE rails but did carry
+    /// combined power, that combined figure is kept as `combinedFallbackW` so
+    /// the total still includes it. The two sources are sampled in slightly
+    /// different windows, so the total is a mixed-source summary.
+    static func rootMergedHardware(root: HardwarePowerReading, rootless: HardwarePowerReading?) -> HardwarePowerReading {
+        let rootlessReading: HardwarePowerReading? = {
+            guard let rootless, rootless.source != .powermetricsRoot else { return nil }
+            return rootless
+        }()
+        func finite(_ value: Double?) -> Double? {
+            guard let value, value.isFinite else { return nil }
+            return value
+        }
+        let hasRootRails = finite(root.cpuW) != nil || finite(root.gpuW) != nil || finite(root.aneW) != nil
+        let fallback = hasRootRails ? nil : finite(root.packageW)
+        let residual = packageResidualW(rootlessReading)
+        return HardwarePowerReading(
+            source: .powermetricsRoot,
+            cpuW: finite(root.cpuW),
+            gpuW: finite(root.gpuW),
+            aneW: finite(root.aneW),
+            dramW: finite(rootlessReading?.dramW),
+            dcsW: finite(rootlessReading?.dcsW),
+            packageW: nil,
+            efficiencyW: nil,
+            performanceW: nil,
+            otherPackageW: residual,
+            combinedFallbackW: fallback,
+            sampledAt: root.sampledAt
+        )
+    }
+
+    /// Difference Power = Hardware Power − Software Power − the listed rails
+    /// that are part of the hardware total, clamped at 0.
     ///
     /// - Rootless CLPC (total = Package): subtracts software plus GPU, ANE,
     ///   DRAM and DCS; what remains is the unattributed CPU share plus the
     ///   package remainder above the listed rails.
     /// - Rootless Energy Model (total = sum of rails): subtracts software plus
     ///   the listed non-CPU rails; what remains is the unattributed CPU share.
-    /// - Root mode (total = CPU + GPU + ANE, no DRAM/DCS values in the reading):
-    ///   subtracts software plus the root GPU and ANE only; the rootless
-    ///   DRAM/DCS rows are not part of the root total and are not deducted.
+    /// - Root mode (hardware total = root CPU + GPU + ANE + rootless DRAM + DCS
+    ///   + rootless-derived other package items): Software Power is the root
+    ///   all-process estimate apportioned over CPU + GPU + ANE only (it does not
+    ///   apportion DRAM/DCS), so the formula is
+    ///   Hardware − Software − listed DRAM − DCS. The CPU/GPU/ANE part is
+    ///   attributed to processes by the estimate and DRAM/DCS are listed and
+    ///   deducted, so what remains is the unlisted package remainder (Other
+    ///   package items: CLPC Package above its listed rails) plus any
+    ///   sampling-window difference — usually a small positive figure, no longer
+    ///   forced to ≈0. DRAM/DCS are not part of the difference. GPU/ANE are not
+    ///   deducted again because the estimate already covers them.
     ///
-    /// Root mode: Software Power is already the all-process estimate total
-    /// (apportioned Energy Impact over every root-visible process, CPU + GPU +
-    /// ANE), so Difference Power = Hardware Power − Software Power only — GPU
-    /// and ANE must NOT be deducted again. It is normally near 0, leaving only
-    /// rounding / sampling-window differences between the estimate total and
-    /// the hardware total.
-    ///
-    /// Root off: only measured figures count; nil when hardware telemetry is
-    /// missing or software power is absent / estimated / not finite, so no fake
-    /// 0 W is ever shown.
+    /// Only real figures count: nil when hardware telemetry is missing or
+    /// software power is absent / estimated / not finite, so no fake 0 W is
+    /// ever shown.
     static func differenceW(hardware: HardwarePowerReading?, software: SoftwarePowerReading?) -> Double? {
         guard let hardware, let total = hardware.totalW, total.isFinite else { return nil }
         guard let software, let softwareW = software.watts, softwareW.isFinite else { return nil }
         let difference: Double
         switch software.source {
         case .rootEstimate:
-            difference = total - softwareW
+            var listedDRAMDCS = 0.0
+            for rail in [hardware.dramW, hardware.dcsW] {
+                if let rail, rail.isFinite { listedDRAMDCS += rail }
+            }
+            difference = total - softwareW - listedDRAMDCS
         case .measured:
             var listedNonCPURails = 0.0
             for rail in [hardware.gpuW, hardware.aneW, hardware.dramW, hardware.dcsW] {
@@ -660,10 +707,11 @@ enum PowerAttribution {
     }
 
     /// Outside the Package & Other = Whole-Machine Load − Hardware Power,
-    /// clamped at 0. Root on: hardware total is the powermetrics combined
-    /// power (CPU + GPU + ANE). Root off: the CLPC package or Energy Model
-    /// sum. nil when either side is missing or not finite, so the row is
-    /// hidden rather than showing a fake value; never negative.
+    /// clamped at 0. Root on: hardware total is the mixed-source total (root
+    /// CPU + GPU + ANE + rootless DRAM + DCS + rootless-derived other package
+    /// items). Root off: the CLPC package or Energy Model sum. nil when either
+    /// side is missing or not finite, so the row is hidden rather than showing
+    /// a fake value; never negative.
     static func outsidePackageW(systemPowerW: Double, hardware: HardwarePowerReading?) -> Double? {
         guard systemPowerW.isFinite, let hardware, let total = hardware.totalW, total.isFinite else { return nil }
         let gap = systemPowerW - total
@@ -673,11 +721,16 @@ enum PowerAttribution {
     /// AppleCLPC only: the package counter minus the five listed rails
     /// (CPU, GPU, ANE, DRAM, DCS). Shown as a derived "other package items"
     /// row when all five rails are present and the remainder is positive
-    /// (> 0.05 W); nil otherwise, so no fake value is ever shown. Root mode
-    /// (powermetrics CPU+GPU+ANE) and Energy Model (no package counter) return
-    /// nil.
+    /// (> 0.05 W); nil otherwise, so no fake value is ever shown. Energy Model
+    /// (no package counter) returns nil. A mixed-source root reading carries
+    /// its already-derived remainder in `otherPackageW`, which is returned
+    /// as-is (it is part of the root-mode hardware total).
     static func packageResidualW(_ hardware: HardwarePowerReading?) -> Double? {
-        guard let hardware, hardware.source == .clpc,
+        guard let hardware else { return nil }
+        if let other = hardware.otherPackageW {
+            return other.isFinite ? other : nil
+        }
+        guard hardware.source == .clpc,
               let package = hardware.packageW, package.isFinite else { return nil }
         var sum = 0.0
         for rail in [hardware.cpuW, hardware.gpuW, hardware.aneW, hardware.dramW, hardware.dcsW] {

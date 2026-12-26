@@ -84,11 +84,16 @@ final class PowerMonitor {
 
     /// Hardware reading shown in the UI. While root mode is on and the sticky
     /// cache has root hardware values, those stay on screen regardless of the
-    /// sample's age; otherwise the rootless IOReport reading is used. Turning
-    /// root mode off clears the cache and returns completely to rootless.
+    /// sample's age, merged with rootless telemetry into a mixed-source
+    /// reading: root CPU + GPU + ANE + rootless DRAM + DCS + rootless-derived
+    /// other package items, so the total includes DRAM/DCS (powermetrics
+    /// itself reports no DRAM/DCS watts). Before the first root sample, or
+    /// when the root sample has no hardware values, the rootless IOReport
+    /// reading is used. Turning root mode off clears the cache and returns
+    /// completely to rootless.
     var effectiveHardwarePower: HardwarePowerReading? {
         if rootPrecisionEnabled, let hardware = rootReading?.hardware, hardware.hasAnyValue {
-            return hardware
+            return PowerAttribution.rootMergedHardware(root: hardware, rootless: hardwarePower)
         }
         return hardwarePower
     }
