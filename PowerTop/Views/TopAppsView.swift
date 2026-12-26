@@ -120,13 +120,18 @@ struct TopAppsView: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 softwareChild(software)
                                 // Root off: the measured current-user Top 5
-                                // (CPU watts). Root on: the root Energy Impact
-                                // Top 5 (score + ≈W estimate) is the single
-                                // per-process list, right under Software Power.
-                                // The list keeps the same +18 pt inner indent,
-                                // so it lines up with the Software label text.
+                                // (CPU watts). Root on: first the visible
+                                // kernel-measured reference row ("of which …"),
+                                // then the root Energy Impact Top 5 (score + ≈W
+                                // estimate) — the single per-process list. Both
+                                // share the same +18 pt inner indent and the
+                                // same 56 pt right-aligned value column, so they
+                                // read as one compact list.
                                 if monitor.rootPrecisionEnabled {
-                                    rootSoftwareList
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        kernelMeasuredReferenceRow
+                                        rootSoftwareList
+                                    }
                                 } else {
                                     softwareTopList
                                 }
@@ -448,6 +453,46 @@ struct TopAppsView: View {
         }
     }
 
+    /// Text for the kernel-measured reference row under Software Power in
+    /// root mode: the measured watts (one decimal) when the kernel counters
+    /// were readable; otherwise "Estimated" (estimate fallback, or a measured
+    /// source without a finite value); "—" when there is no reading at all.
+    /// Never a fake 0 W. Pure so the harness can verify every case.
+    static func kernelReferenceText(for reading: SoftwarePowerReading?) -> String {
+        guard let reading else { return "—" }
+        if reading.source == .measured, let watts = reading.watts, watts.isFinite {
+            return String(format: "%.1f W", watts)
+        }
+        return String(localized: "Estimated")
+    }
+
+    /// Root mode only: the kernel-measured current-user CPU energy — the
+    /// reference figure that is no longer the displayed Software Power value —
+    /// shown as a visible row between the Software Power note and the root
+    /// process list. Styled like the process rows below: 11 pt secondary label
+    /// at +18 pt (aligned with the process names), value right-aligned in the
+    /// same 56 pt column as the ≈W values, indigo medium rounded tabular,
+    /// 2 pt vertical padding, no capsule, border or icon. Root off: Software
+    /// Power itself is this measured value, so the row is not repeated.
+    private var kernelMeasuredReferenceRow: some View {
+        HStack(spacing: 8) {
+            Text(String(localized: "of which kernel-measured user CPU energy"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.9)
+                .truncationMode(.tail)
+            Spacer(minLength: 6)
+            Text(Self.kernelReferenceText(for: monitor.softwarePower))
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(PowerAccent.software.tint)
+                .frame(width: 56, alignment: .trailing)
+        }
+        .padding(.vertical, 2)
+        .padding(.leading, 18)
+    }
+
     /// Root mode on: the single per-process list, directly under Software
     /// Power. Same compact secondary style as the measured list above: 11 pt
     /// secondary single-line truncated names and score column, 11 pt medium
@@ -532,13 +577,7 @@ struct TopAppsView: View {
         guard monitor.rootPrecisionEnabled else {
             return String(localized: "A child of Hardware Power. Measured in kernel: the sum of CPU energy for the current user's processes (no GPU). System and other users' processes cannot be read and are excluded. When the counters are unavailable it falls back to CPU share × whole-machine load and is labelled Estimated.")
         }
-        var text = String(localized: "A child of Hardware Power. With root mode on, Software Power = the estimated energy total of all root-visible processes. powermetrics gives each process an Energy Impact composite score (CPU time, GPU time and wakeups weighted) — a score, not watts. Each process's ≈W = its score ÷ the sum of all positive scores × hardware CPU + GPU + ANE total, covering system daemons, other users' processes and GPU activity. Only CPU + GPU + ANE is apportioned; DRAM/DCS are not. This is an estimate, not a kernel measurement;")
-        if let measured = sampler.softwarePower, measured.source == .measured, let watts = measured.watts {
-            text += " " + String(format: String(localized: "the kernel-measured current-user CPU energy ≈%.1f W (no GPU) is for reference only."), watts)
-        } else {
-            text += " " + String(localized: "the kernel per-process counters still measure the current user's CPU energy (no GPU) for reference only.")
-        }
-        return text
+        return String(localized: "A child of Hardware Power. With root mode on, Software Power is the estimated total over all root-visible processes. powermetrics scores processes by Energy Impact (CPU time, GPU time, wakeups) — a score, not watts. Each process's ≈W = its score ÷ all positive scores × hardware CPU + GPU + ANE total; covers daemons, other users and GPU activity. Only CPU + GPU + ANE is apportioned, not DRAM/DCS. An estimate, not a kernel measurement; the kernel-measured current-user CPU energy (no GPU) is in the \"of which\" row below for reference only — a different basis, not directly additive.")
     }
 
     private var differenceHelp: String {
