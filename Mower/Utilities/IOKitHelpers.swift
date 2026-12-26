@@ -158,7 +158,7 @@ struct BatteryCapacitySnapshot: Equatable {
 
     /// Legacy estimate: current maximum capacity divided by design capacity.
     /// `AppleRawMaxCapacity` / `FullChargeCapacity` fluctuate with charge level,
-    /// so this can disagree with macOS's Maximum Capacity (e.g. 79% vs 84%).
+    /// so this can disagree with macOS's Maximum Capacity.
     var fallbackHealthPercent: Int? {
         guard let design = designCapacityMAH, design > 0 else { return nil }
         let current = rawMaxCapacityMAH ?? fullChargeCapacityMAH ?? nominalChargeCapacityMAH

@@ -7,7 +7,7 @@ import Foundation
 /// `kIOReturnNotPrivileged` to a regular app). The same value is available
 /// from `system_profiler -json SPPowerDataType`, which is what this reader uses.
 enum SystemBatteryHealth {
-    /// Parse `sppower_battery_health_maximum_capacity` (for example "84%")
+    /// Parse `sppower_battery_health_maximum_capacity` (a percentage string)
     /// from `system_profiler -json SPPowerDataType` output.
     static func parseJSON(_ data: Data) -> Int? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
